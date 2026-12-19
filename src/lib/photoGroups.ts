@@ -63,3 +63,12 @@ export function groupedPhotos(
 
   return sections
 }
+
+/** Gallery order: named groups first, Ungrouped last. */
+export function galleryPhotoOrder(
+  photos: JobPhoto[],
+  groups: PhotoGroup[],
+  jobId?: string,
+): JobPhoto[] {
+  return groupedPhotos(photos, groups, jobId).flatMap((section) => section.photos)
+}

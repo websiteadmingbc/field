@@ -25,6 +25,7 @@ import { Lightbox } from '../components/ui/Lightbox'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
+import { galleryPhotoOrder } from '../lib/photoGroups'
 import { onJobCompletedDocuments } from '../lib/supabase/documents'
 import {
   canManageJobDocuments,
@@ -655,8 +656,9 @@ export function JobDetailPage() {
       </section>
 
       <Lightbox
-        key={lightbox?.id ?? 'closed'}
         photo={lightbox}
+        photos={galleryPhotoOrder(photos, data.photoGroups ?? [], job.id)}
+        onSelect={setLightbox}
         onClose={() => setLightbox(null)}
       />
       <LocationDetailsModal

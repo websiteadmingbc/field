@@ -7,7 +7,7 @@ import { Card, SectionHeader } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Lightbox } from '../components/ui/Lightbox'
 import { useApp } from '../context/AppContext'
-import { groupsForJob, UNGROUPED_ID } from '../lib/photoGroups'
+import { galleryPhotoOrder, groupsForJob, UNGROUPED_ID } from '../lib/photoGroups'
 import { cn } from '../lib/utils'
 import type { JobPhoto, PhotoCategory } from '../types'
 
@@ -148,8 +148,13 @@ export function PhotosPage() {
       </div>
 
       <Lightbox
-        key={lightbox?.id ?? 'closed'}
         photo={lightbox}
+        photos={galleryPhotoOrder(
+          photos,
+          data.photoGroups ?? [],
+          jobFilter === 'all' ? undefined : jobFilter,
+        )}
+        onSelect={setLightbox}
         onClose={() => setLightbox(null)}
       />
     </div>

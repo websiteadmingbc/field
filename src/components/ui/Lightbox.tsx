@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { LoaderCircle, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LoaderCircle, X } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { groupsForJob, photoDisplayName } from '../../lib/photoGroups'
 import type { JobPhoto } from '../../types'
@@ -11,10 +11,15 @@ const NEW_GROUP = '__new__'
 
 export function Lightbox({
   photo,
+  photos = [],
   onClose,
+  onSelect,
 }: {
   photo: JobPhoto | null
+  /** Photos in gallery order. Arrows move through this list. */
+  photos?: JobPhoto[]
   onClose: () => void
+  onSelect?: (photo: JobPhoto) => void
 }) {
   const { data, updatePhoto, createPhotoGroup } = useApp()
   const livePhoto = photo ? (data.photos.find((item) => item.id === photo.id) ?? photo) : null
@@ -38,6 +43,26 @@ export function Lightbox({
     setError(null)
   }, [livePhoto?.id, livePhoto?.caption, livePhoto?.groupId])
 
+  const sequence = photos.length > 0 ? photos : photo ? [photo] : []
+  const index = livePhoto ? sequence.findIndex((item) => item.id === livePhoto.id) : -1
+  const hasNeighbors = sequence.length > 1 && index >= 0
+  const dirty = livePhoto
+    ? name.trim() !== livePhoto.caption.trim() ||
+      (groupId === NEW_GROUP
+        ? Boolean(newGroupName.trim())
+        : (groupId || null) !== livePhoto.groupId)
+    : false
+
+  function step(delta: number) {
+    if (!hasNeighbors || !onSelect) return
+    if (dirty && !window.confirm('Discard unsaved photo details?')) return
+    const next = sequence[(index + delta + sequence.length) % sequence.length]
+    onSelect(next)
+  }
+
+  const stepRef = useRef(step)
+  stepRef.current = step
+
   useEffect(() => {
     if (!photo) return
 
@@ -45,7 +70,21 @@ export function Lightbox({
     document.body.style.overflow = 'hidden'
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        onClose()
+        return
+      }
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      const target = e.target
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      ) {
+        return
+      }
+      e.preventDefault()
+      stepRef.current(e.key === 'ArrowLeft' ? -1 : 1)
     }
     window.addEventListener('keydown', onKey)
 
@@ -56,10 +95,6 @@ export function Lightbox({
   }, [photo, onClose])
 
   if (!photo || !livePhoto || typeof document === 'undefined') return null
-
-  const dirty =
-    name.trim() !== livePhoto.caption.trim() ||
-    (groupId === NEW_GROUP ? Boolean(newGroupName.trim()) : (groupId || null) !== livePhoto.groupId)
 
   async function saveDetails() {
     if (!livePhoto) return
@@ -108,6 +143,33 @@ export function Lightbox({
         <X className="h-5 w-5" />
       </button>
 
+      {hasNeighbors && (
+        <>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              step(-1)
+            }}
+            className="absolute left-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:left-6"
+            aria-label="Previous photo"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              step(1)
+            }}
+            className="absolute right-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:right-6"
+            aria-label="Next photo"
+          >
+            <ChevronRight className="h-6 w-6" />
+          </button>
+        </>
+      )}
+
       <div
         className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
@@ -131,6 +193,11 @@ export function Lightbox({
               </p>
             )}
           </div>
+        )}
+        {hasNeighbors && (
+          <p className="mt-2 text-center text-xs font-semibold uppercase tracking-wide text-white/70">
+            {index + 1} of {sequence.length}
+          </p>
         )}
 
         <div className="mt-4 space-y-3 rounded-2xl bg-white/10 p-4 text-white">

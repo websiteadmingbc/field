@@ -11,6 +11,7 @@ import {
   canSetDocumentLegalHold,
 } from '../../types/auth'
 import { CustomerCommunicationViewModal } from '../../components/CustomerCommunicationViewModal'
+import { galleryPhotoOrder } from '../../lib/photoGroups'
 import { PhotoCapturePanel } from '../../components/PhotoCapturePanel'
 import { PhotoGallery } from '../../components/PhotoGallery'
 import { Button } from '../../components/ui/Button'
@@ -1334,8 +1335,9 @@ export function AdminProjectFormPage() {
             />
           )}
           <Lightbox
-            key={lightbox?.id ?? 'closed'}
             photo={lightbox}
+            photos={galleryPhotoOrder(projectPhotos, data.photoGroups ?? [], projectId)}
+            onSelect={setLightbox}
             onClose={() => setLightbox(null)}
           />
         </div>
