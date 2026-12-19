@@ -12,10 +12,10 @@ import {
 } from '../../types/auth'
 import { CustomerCommunicationViewModal } from '../../components/CustomerCommunicationViewModal'
 import { PhotoCapturePanel } from '../../components/PhotoCapturePanel'
+import { PhotoGallery } from '../../components/PhotoGallery'
 import { Button } from '../../components/ui/Button'
 import { Card, SectionHeader } from '../../components/ui/Card'
 import { Lightbox } from '../../components/ui/Lightbox'
-import { PhotoThumb } from '../../components/ui/PhotoThumb'
 import {
   APP_ROLE_OPTIONS,
   createProject,
@@ -1326,17 +1326,12 @@ export function AdminProjectFormPage() {
           {projectPhotos.length === 0 ? (
             <p className="text-sm text-ink-muted">No photos linked to this job yet.</p>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {projectPhotos.map((p) => (
-                <div key={p.id} className="space-y-1">
-                  <PhotoThumb photo={p} onClick={() => setLightbox(p)} />
-                  <p className="truncate px-0.5 text-xs capitalize text-ink-muted">
-                    {p.category}
-                    {p.caption ? ` · ${p.caption}` : ''}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <PhotoGallery
+              photos={projectPhotos}
+              groups={data.photoGroups ?? []}
+              jobId={projectId}
+              onPhotoClick={setLightbox}
+            />
           )}
           <Lightbox
             key={lightbox?.id ?? 'closed'}

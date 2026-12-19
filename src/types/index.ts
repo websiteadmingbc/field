@@ -128,11 +128,21 @@ export interface CustomerCommunication {
   updatedAt: string
 }
 
+export interface PhotoGroup {
+  id: string
+  jobId: string
+  name: string
+  createdBy: string | null
+  createdAt: string
+}
+
 export interface JobPhoto {
   id: string
   jobId: string
   category: PhotoCategory
+  /** Display name for the photo */
   caption: string
+  groupId: string | null
   createdAt: string
   authorId: string
   /** IndexedDB blob key — same as id for uploaded photos */
@@ -171,6 +181,7 @@ export interface AppData {
   customerCommunications: CustomerCommunication[]
   notes: JobNote[]
   photos: JobPhoto[]
+  photoGroups: PhotoGroup[]
   notifications: AppNotification[]
   activity: ActivityItem[]
 }

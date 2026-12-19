@@ -1,9 +1,10 @@
-import type { AppData, Contact, CustomerCommunication, DailyLog, JobPhoto } from '../../types'
+import type { AppData, Contact, CustomerCommunication, DailyLog, JobPhoto, PhotoGroup } from '../../types'
 import { DATA_VERSION } from '../../types'
 import { getSupabase } from './client'
 import { rowToCustomerCommunication } from './customerCommunications'
 import { projectToJob } from './projects'
 import type { ProjectRow } from './database.types'
+import { rowToPhotoGroup } from './photoLibrary'
 
 export async function loadRemoteAppData(userId: string): Promise<AppData> {
   const supabase = getSupabase()
@@ -17,6 +18,7 @@ export async function loadRemoteAppData(userId: string): Promise<AppData> {
     { data: logs, error: logsError },
     { data: communications, error: communicationsError },
     { data: photos, error: photosError },
+    { data: photoGroups, error: photoGroupsError },
     { data: activity, error: activityError },
     { data: siteContacts, error: siteContactsError },
   ] = await Promise.all([
@@ -31,6 +33,7 @@ export async function loadRemoteAppData(userId: string): Promise<AppData> {
       .order('communicated_on', { ascending: false })
       .order('created_at', { ascending: false }),
     supabase.from('photos').select('*').order('created_at', { ascending: false }),
+    supabase.from('photo_groups').select('*').order('name', { ascending: true }),
     supabase.from('activity').select('*').order('created_at', { ascending: false }).limit(100),
     supabase.from('site_contacts').select('*'),
   ])
@@ -46,6 +49,11 @@ export async function loadRemoteAppData(userId: string): Promise<AppData> {
     activityError ||
     siteContactsError
   if (firstError) throw firstError
+
+  const missingPhotoGroups =
+    photoGroupsError &&
+    /photo_groups|schema cache|does not exist/i.test(photoGroupsError.message)
+  if (photoGroupsError && !missingPhotoGroups) throw photoGroupsError
 
   const projectRows = (projects ?? []) as ProjectRow[]
   const assignmentRows = assignments ?? []
@@ -116,11 +124,16 @@ export async function loadRemoteAppData(userId: string): Promise<AppData> {
     rowToCustomerCommunication,
   )
 
+  const jobPhotoGroups: PhotoGroup[] = missingPhotoGroups
+    ? []
+    : (photoGroups ?? []).map(rowToPhotoGroup)
+
   const jobPhotos: JobPhoto[] = (photos ?? []).map((p) => ({
     id: p.id,
     jobId: p.project_id,
     category: p.category,
     caption: p.caption,
+    groupId: p.group_id ?? null,
     createdAt: p.created_at,
     authorId: p.author_id,
     blobKey: p.storage_path,
@@ -135,6 +148,7 @@ export async function loadRemoteAppData(userId: string): Promise<AppData> {
     customerCommunications,
     notes: [],
     photos: jobPhotos,
+    photoGroups: jobPhotoGroups,
     notifications: [],
     activity: (activity ?? []).map((a) => ({
       id: a.id,

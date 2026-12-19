@@ -17,10 +17,10 @@ import { CustomerCommunicationViewModal } from '../components/CustomerCommunicat
 import { JobDocumentsPanel } from '../components/documents/JobDocumentsPanel'
 import { LocationDetailsModal } from '../components/LocationDetailsModal'
 import { PhotoCapturePanel } from '../components/PhotoCapturePanel'
+import { PhotoGallery } from '../components/PhotoGallery'
 import { Button } from '../components/ui/Button'
 import { Card, SectionHeader } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
-import { PhotoThumb } from '../components/ui/PhotoThumb'
 import { Lightbox } from '../components/ui/Lightbox'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useApp } from '../context/AppContext'
@@ -623,17 +623,12 @@ export function JobDetailPage() {
             automatically.
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {photos.map((p) => (
-              <div key={p.id} className="space-y-1">
-                <PhotoThumb photo={p} onClick={() => setLightbox(p)} />
-                <p className="truncate px-0.5 text-xs capitalize text-ink-muted">
-                  {p.category}
-                  {p.caption ? ` · ${p.caption}` : ''}
-                </p>
-              </div>
-            ))}
-          </div>
+          <PhotoGallery
+            photos={photos}
+            groups={data.photoGroups ?? []}
+            jobId={job.id}
+            onPhotoClick={setLightbox}
+          />
         )}
       </section>
 

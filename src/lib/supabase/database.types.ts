@@ -349,6 +349,7 @@ export interface Database {
           author_id: string
           category: PhotoCategory
           caption: string
+          group_id: string | null
           storage_path: string
           created_at: string
         }
@@ -358,9 +359,27 @@ export interface Database {
           author_id: string
           category?: PhotoCategory
           caption?: string
+          group_id?: string | null
           storage_path: string
         }
         Update: Partial<Database['public']['Tables']['photos']['Insert']>
+      }
+      photo_groups: {
+        Row: {
+          id: string
+          project_id: string
+          name: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          project_id: string
+          name: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['photo_groups']['Insert']>
       }
       activity: {
         Row: {

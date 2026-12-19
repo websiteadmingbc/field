@@ -17,6 +17,11 @@ export function loadAppData(): AppData {
     return {
       ...parsed,
       customerCommunications: parsed.customerCommunications ?? [],
+      photoGroups: parsed.photoGroups ?? [],
+      photos: (parsed.photos ?? []).map((photo) => ({
+        ...photo,
+        groupId: photo.groupId ?? null,
+      })),
     }
   } catch {
     return createDemoData()

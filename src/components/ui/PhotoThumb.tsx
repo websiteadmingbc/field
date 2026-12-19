@@ -3,6 +3,7 @@ import { ImageIcon } from 'lucide-react'
 import { createPlaceholderBlob, getPhotoBlob, savePhotoBlob } from '../../lib/idb'
 import { getPhotoSignedUrl, isStoragePhotoPath } from '../../lib/supabase/photos'
 import type { JobPhoto } from '../../types'
+import { photoDisplayName } from '../../lib/photoGroups'
 import { cn } from '../../lib/utils'
 
 const urlCache = new Map<string, string>()
@@ -113,7 +114,7 @@ export function PhotoThumb({
       {url ? (
         <img
           src={url}
-          alt={photo.caption || 'Job photo'}
+          alt={photoDisplayName(photo)}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
         />
       ) : (
@@ -122,7 +123,7 @@ export function PhotoThumb({
         </div>
       )}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 pt-8">
-        <p className="truncate text-xs font-medium text-white">{photo.caption || 'Untitled'}</p>
+        <p className="truncate text-xs font-medium text-white">{photoDisplayName(photo)}</p>
       </div>
     </button>
   )

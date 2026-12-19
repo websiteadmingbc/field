@@ -13,6 +13,8 @@ import { uid, todayISO } from '../lib/utils'
 import { getSupabase } from '../lib/supabase/client'
 import { loadRemoteAppData } from '../lib/supabase/loadAppData'
 import { extensionForImage, guessImageContentType } from '../lib/supabase/photos'
+import { createRemotePhotoGroup, updateRemotePhoto } from '../lib/supabase/photoLibrary'
+import { findGroupByName, normalizeGroupName } from '../lib/photoGroups'
 import {
   createCustomerCommunication,
   deleteCustomerCommunication as remoteDeleteCustomerCommunication,
@@ -36,6 +38,7 @@ import type {
   MaterialItem,
   MaterialStatus,
   PhotoCategory,
+  PhotoGroup,
 } from '../types'
 
 export type CustomerCommunicationInput = Partial<CustomerCommunication> & {
@@ -67,7 +70,13 @@ interface AppContextValue {
     file: File
     category: PhotoCategory
     caption: string
+    groupId?: string | null
   }) => Promise<string>
+  createPhotoGroup: (jobId: string, name: string) => Promise<PhotoGroup>
+  updatePhoto: (
+    photoId: string,
+    patch: { caption?: string; groupId?: string | null },
+  ) => Promise<void>
   markNotificationRead: (id: string) => void
   markAllNotificationsRead: () => void
   pushNotification: (input: Omit<AppNotification, 'id' | 'createdAt' | 'read'> & { id?: string }) => void
@@ -469,7 +478,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       file: File
       category: PhotoCategory
       caption: string
+      groupId?: string | null
     }) => {
+      const groupId = input.groupId ?? null
       if (remote) {
         const supabase = getSupabase()
         if (!supabase || !session?.user) throw new Error('Not signed in')
@@ -489,6 +500,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           author_id: session.user.id,
           category: input.category,
           caption: input.caption,
+          group_id: groupId,
           storage_path: storagePath,
         })
         if (insertError) {
@@ -505,6 +517,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         jobId: input.jobId,
         category: input.category,
         caption: input.caption,
+        groupId,
         createdAt: new Date().toISOString(),
         authorId: data.currentUserId,
         blobKey: id,
@@ -528,6 +541,83 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return id
     },
     [data.currentUserId, persist, remote, session?.user, refreshRemote],
+  )
+
+  const createPhotoGroup = useCallback(
+    async (jobId: string, name: string) => {
+      const trimmed = normalizeGroupName(name)
+      if (!trimmed) throw new Error('Enter a group name')
+
+      const existing = findGroupByName(data.photoGroups ?? [], jobId, trimmed)
+      if (existing) return existing
+
+      if (remote) {
+        if (!session?.user) throw new Error('Not signed in')
+        try {
+          const created = await createRemotePhotoGroup({
+            jobId,
+            name: trimmed,
+            createdBy: session.user.id,
+          })
+          await refreshRemote()
+          return created
+        } catch (err) {
+          const message = err instanceof Error ? err.message : ''
+          if (/duplicate|unique/i.test(message)) {
+            await refreshRemote()
+            const raced = findGroupByName(
+              (await loadRemoteAppData(session.user.id)).photoGroups,
+              jobId,
+              trimmed,
+            )
+            if (raced) return raced
+          }
+          throw err instanceof Error ? err : new Error('Could not create photo group')
+        }
+      }
+
+      const group: PhotoGroup = {
+        id: uid('group'),
+        jobId,
+        name: trimmed,
+        createdBy: data.currentUserId,
+        createdAt: new Date().toISOString(),
+      }
+      persist((prev) => ({
+        ...prev,
+        photoGroups: [...(prev.photoGroups ?? []), group],
+      }))
+      return group
+    },
+    [data.currentUserId, data.photoGroups, persist, remote, session?.user, refreshRemote],
+  )
+
+  const updatePhoto = useCallback(
+    async (photoId: string, patch: { caption?: string; groupId?: string | null }) => {
+      const nextCaption = patch.caption !== undefined ? patch.caption.trim() : undefined
+      if (remote) {
+        await updateRemotePhoto(photoId, {
+          ...(nextCaption !== undefined ? { caption: nextCaption } : {}),
+          ...(patch.groupId !== undefined ? { group_id: patch.groupId } : {}),
+        })
+        await refreshRemote()
+        return
+      }
+
+      persist((prev) => ({
+        ...prev,
+        photos: prev.photos.map((photo) =>
+          photo.id === photoId
+            ? {
+                ...photo,
+                caption: nextCaption !== undefined ? nextCaption : photo.caption,
+                groupId: patch.groupId !== undefined ? patch.groupId : photo.groupId,
+              }
+            : photo,
+        ),
+      }))
+    },
+    [persist, remote, refreshRemote],
   )
 
   const markNotificationRead = useCallback(
@@ -592,6 +682,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveCustomerCommunication,
     deleteCustomerCommunication,
     addPhoto,
+    createPhotoGroup,
+    updatePhoto,
     markNotificationRead,
     markAllNotificationsRead,
     pushNotification,

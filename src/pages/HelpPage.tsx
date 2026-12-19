@@ -122,16 +122,18 @@ const SECTIONS: HelpSection[] = [
   {
     id: 'photos',
     title: 'Photos',
-    summary: 'Capture and organize job photos by job and category.',
+    summary: 'Capture and organize job photos by name, group, job, and category.',
     icon: Camera,
     steps: [
-      'Open Photos, or capture from a job detail page.',
-      'Choose the job and a category (Before, Estimation, Progress, After, Issue).',
+      'Open Photos, capture from a job detail page, or use Operations → All Jobs → Photos.',
+      'Choose the job, a group (or create one), a name, and a category (Before, Estimation, Progress, After, Issue).',
       'Take or upload the photo and save.',
-      'Filter the library by job or category to find shots later.',
+      'Open a photo later to rename it or move it to another group.',
+      'Filter the library by job, group, or category to find shots later.',
     ],
     tips: [
       'Every photo is tagged to a job so it appears both in the library and on that job.',
+      'Groups belong to one job, such as Kitchen, Exterior, or Punch list.',
       'Use Issue for problems that need follow-up visibility.',
     ],
     related: [{ label: 'Photos', to: '/photos' }],

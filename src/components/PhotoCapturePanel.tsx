@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, Upload } from 'lucide-react'
 import { Button } from './ui/Button'
 import { useApp } from '../context/AppContext'
+import { groupsForJob } from '../lib/photoGroups'
 import { isLikelyImageFile } from '../lib/supabase/photos'
 import type { PhotoCategory } from '../types'
 
@@ -13,6 +14,8 @@ const categories: Array<{ id: PhotoCategory; label: string }> = [
   { id: 'issue', label: 'Issue' },
 ]
 
+const NEW_GROUP = '__new__'
+
 const visuallyHiddenFileInput =
   'absolute h-px w-px overflow-hidden whitespace-nowrap border-0 p-0 opacity-0'
 const fileInputStyle = {
@@ -20,6 +23,13 @@ const fileInputStyle = {
   clipPath: 'inset(50%)',
   margin: '-1px',
 } as const
+
+function batchPhotoName(base: string, index: number, total: number): string {
+  const trimmed = base.trim()
+  if (!trimmed) return ''
+  if (total <= 1) return trimmed
+  return `${trimmed} ${index + 1}`
+}
 
 /**
  * Capture/upload into the master photo library, always tagged to one job.
@@ -39,9 +49,11 @@ export function PhotoCapturePanel({
   defaultCategory?: PhotoCategory
   onUploaded?: () => void
 }) {
-  const { data, addPhoto } = useApp()
+  const { data, addPhoto, createPhotoGroup } = useApp()
   const [selectedJobId, setSelectedJobId] = useState(jobId)
   const [category, setCategory] = useState<PhotoCategory>(defaultCategory)
+  const [groupId, setGroupId] = useState('')
+  const [newGroupName, setNewGroupName] = useState('')
   const [caption, setCaption] = useState('')
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -51,6 +63,28 @@ export function PhotoCapturePanel({
 
   const activeJobId = lockedJob ? jobId : selectedJobId
   const activeJob = data.jobs.find((j) => j.id === activeJobId)
+  const jobGroups = useMemo(
+    () => groupsForJob(data.photoGroups ?? [], activeJobId),
+    [data.photoGroups, activeJobId],
+  )
+
+  useEffect(() => {
+    setSelectedJobId(jobId)
+  }, [jobId])
+
+  useEffect(() => {
+    setGroupId('')
+    setNewGroupName('')
+  }, [activeJobId])
+
+  async function resolveGroupId(): Promise<string | null> {
+    if (!activeJobId) return null
+    if (groupId === NEW_GROUP) {
+      const created = await createPhotoGroup(activeJobId, newGroupName)
+      return created.id
+    }
+    return groupId || null
+  }
 
   async function handleFiles(files: FileList | null, input: HTMLInputElement | null) {
     if (!files?.length) return
@@ -58,18 +92,24 @@ export function PhotoCapturePanel({
       setError('Select a job before capturing. Photos are stored in the library and linked to that job.')
       return
     }
+    if (groupId === NEW_GROUP && !newGroupName.trim()) {
+      setError('Enter a name for the new group.')
+      return
+    }
     setError(null)
     setNotice(null)
     setUploading(true)
     try {
+      const resolvedGroupId = await resolveGroupId()
+      const images = Array.from(files).filter(isLikelyImageFile)
       let saved = 0
-      for (const file of Array.from(files)) {
-        if (!isLikelyImageFile(file)) continue
+      for (const [index, file] of images.entries()) {
         await addPhoto({
           jobId: activeJobId,
           file,
           category,
-          caption: caption.trim(),
+          caption: batchPhotoName(caption, index, images.length),
+          groupId: resolvedGroupId,
         })
         saved += 1
       }
@@ -77,6 +117,8 @@ export function PhotoCapturePanel({
         setError('No image was selected.')
       } else {
         setCaption('')
+        setNewGroupName('')
+        if (groupId === NEW_GROUP && resolvedGroupId) setGroupId(resolvedGroupId)
         setNotice(
           `${saved} photo${saved === 1 ? '' : 's'} saved to the library and linked to ${
             activeJob?.name ?? 'this job'
@@ -95,9 +137,9 @@ export function PhotoCapturePanel({
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-muted">
-        Photos live in one library. Tag the <span className="font-semibold text-ink">job</span> and{' '}
-        <span className="font-semibold text-ink">type</span> when you capture so they show on that job
-        automatically.
+        Photos live in one library. Name each shot, put it in a job group, and tag the{' '}
+        <span className="font-semibold text-ink">job</span> and{' '}
+        <span className="font-semibold text-ink">type</span> so it shows on that job automatically.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -123,6 +165,38 @@ export function PhotoCapturePanel({
           )}
         </label>
         <label className="block text-sm">
+          <span className="mb-1.5 block font-semibold">Group</span>
+          <select
+            value={groupId}
+            onChange={(e) => setGroupId(e.target.value)}
+            disabled={!activeJobId}
+            className="h-11 w-full rounded-xl border border-border px-3"
+          >
+            <option value="">Ungrouped</option>
+            {jobGroups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}
+              </option>
+            ))}
+            <option value={NEW_GROUP}>New group…</option>
+          </select>
+        </label>
+      </div>
+
+      {groupId === NEW_GROUP && (
+        <label className="block text-sm">
+          <span className="mb-1.5 block font-semibold">New group name</span>
+          <input
+            value={newGroupName}
+            onChange={(e) => setNewGroupName(e.target.value)}
+            placeholder="Kitchen, Exterior, Punch list…"
+            className="h-11 w-full rounded-xl border border-border px-3"
+          />
+        </label>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-sm">
           <span className="mb-1.5 block font-semibold">Photo tag</span>
           <select
             value={category}
@@ -136,17 +210,16 @@ export function PhotoCapturePanel({
             ))}
           </select>
         </label>
+        <label className="block text-sm">
+          <span className="mb-1.5 block font-semibold">Photo name</span>
+          <input
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            placeholder="North wall cabinets"
+            className="h-11 w-full rounded-xl border border-border px-3"
+          />
+        </label>
       </div>
-
-      <label className="block text-sm">
-        <span className="mb-1.5 block font-semibold">Caption (optional)</span>
-        <input
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
-          placeholder="What does this show?"
-          className="h-11 w-full rounded-xl border border-border px-3"
-        />
-      </label>
 
       {error && (
         <p className="rounded-md border border-rose/30 bg-rose-soft px-3 py-2 text-sm text-rose">
