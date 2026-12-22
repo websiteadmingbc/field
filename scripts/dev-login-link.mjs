@@ -21,7 +21,8 @@ loadEnvLocal()
 const url = process.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 const email = (process.argv[2] || 'dylansimpson@greatbrittongc.com').toLowerCase()
-const redirect = process.argv[3] || 'http://localhost:5173/auth/callback'
+const appUrl = (process.env.VITE_APP_URL || 'http://localhost:5173').replace(/\/$/, '')
+const redirect = process.argv[3] || `${appUrl}/auth/callback`
 
 if (!url || !serviceKey) {
   console.error('Missing VITE_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY')
@@ -55,6 +56,6 @@ console.log(`email: ${email}`)
 if (otp) console.log(`otp_code: ${otp}`)
 if (hashed) {
   console.log(
-    `open_this: http://localhost:5173/auth/callback?token_hash=${encodeURIComponent(hashed)}&type=email`,
+    `open_this: ${redirect}?token_hash=${encodeURIComponent(hashed)}&type=email`,
   )
 }

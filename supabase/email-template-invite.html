@@ -1,0 +1,13 @@
+<!--
+  Supabase → Authentication → Email Templates → Invite user
+  Paste this so the invite email uses the app redirect URL, not Site URL alone.
+
+  Required dashboard settings:
+  - Site URL: https://field.greatbrittongc.com
+  - Redirect URLs include https://field.greatbrittongc.com/auth/callback
+-->
+<h2>You are invited to Britton Field</h2>
+<p>Use this one-time code on the sign-in screen:</p>
+<p style="font-size: 28px; letter-spacing: 0.25em; font-weight: 700;">{{ .Token }}</p>
+<p>Or <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=invite">accept the invite</a>.</p>
+<p style="color: #666; font-size: 12px;">If you were not expecting this invite, you can ignore this email.</p>

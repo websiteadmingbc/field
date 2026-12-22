@@ -25,7 +25,7 @@ With Supabase configured, users sign in at `/login` via **email one-time code**.
    - Site URL: `https://field.greatbrittongc.com`
    - Redirect URLs: `https://field.greatbrittongc.com/auth/callback`, `http://localhost:5173/auth/callback`
 4. **Authentication → Providers → Email**: enable magic link / OTP. Turn **Allow new users to sign up** **OFF** so only invited Auth users can request a code.
-5. Copy Project URL + `anon` key into `.env.local` (and GitHub Actions secrets for production).
+5. Copy Project URL + `anon` key into `.env.local` (and GitHub Actions secrets for production). Set `VITE_APP_URL` to the public app origin (`https://field.greatbrittongc.com` in production, `http://localhost:5173` locally).
 6. **Authentication → Users**: invite people; then set `app_role` on `profiles` (`admin` | `project_manager` | `site_supervisor` | `crew`).
 7. Enter **projects**, **site_contacts**, and **project_assignments** in the Table Editor (admin).
 
@@ -37,13 +37,15 @@ Admins use **Admin** in the app (`/admin/projects`, `/admin/people`) to manage p
 
 **Job title** (`profiles.title`) is display-only. **App role** (`profiles.app_role`) controls permissions: `admin` | `project_manager` | `site_supervisor` | `crew`.
 
-Invite emails need the Edge Function deployed once:
+Invite emails need the Edge Function deployed, plus `SITE_URL` on the function. The function refuses to send an invite if `SITE_URL` is missing.
 
 ```bash
 npx supabase login
-npx supabase functions deploy invite-user --remote=znkucrtehtyoatxfnozw
 npx supabase secrets set SITE_URL=https://field.greatbrittongc.com --remote=znkucrtehtyoatxfnozw
+npx supabase functions deploy invite-user --remote=znkucrtehtyoatxfnozw
 ```
+
+Also paste `supabase/email-template-invite.html` into **Authentication → Email Templates → Invite user**, and keep **Site URL** on the production origin. If Site URL is still `http://localhost:3000`, invite links fall back there whenever the redirect URL is missing or not allow-listed.
 
 ### Estimates & invoices (Operations)
 
@@ -89,6 +91,7 @@ Add repository secrets (or Variables) for the Vite build:
 
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
+- `VITE_APP_URL` (`https://field.greatbrittongc.com`)
 
 Wire them into the workflow `env` for the build step when you are ready for production auth.
 

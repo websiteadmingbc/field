@@ -87,9 +87,14 @@ Deno.serve(async (req) => {
       return json({ error: 'Invalid app role' }, 400)
     }
 
+    const siteUrl = (Deno.env.get('SITE_URL') || '').trim().replace(/\/$/, '')
+    if (!siteUrl) {
+      return json({ error: 'SITE_URL is not configured for invite redirects' }, 500)
+    }
+
     const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { full_name, app_role },
-      redirectTo: `${Deno.env.get('SITE_URL') || 'https://field.greatbrittongc.com'}/auth/callback`,
+      redirectTo: `${siteUrl}/auth/callback`,
     })
 
     if (inviteError) {

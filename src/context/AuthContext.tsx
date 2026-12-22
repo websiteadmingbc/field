@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { getAuthCallbackUrl } from '../lib/appUrl'
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase/client'
 import type { Profile } from '../types/auth'
 import { isOfficeRole } from '../types/auth'
@@ -99,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const supabase = getSupabase()
     if (!supabase) return { error: 'Supabase is not configured.' }
 
-    const redirectTo = `${window.location.origin}/auth/callback`
+    const redirectTo = getAuthCallbackUrl()
     // Invite-only: do not create Auth users from the login form.
     // New accounts must be provisioned via Operations → invite (Edge Function).
     const { error } = await supabase.auth.signInWithOtp({
