@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Archive, ArrowLeft, Trash2 } from 'lucide-react'
 import { JobDocumentsPanel } from '../../components/documents/JobDocumentsPanel'
+import { JobChatPanel } from '../../components/messages/JobChatPanel'
 import { onJobCompletedDocuments } from '../../lib/supabase/documents'
 import { useAuth } from '../../context/AuthContext'
 import {
@@ -59,7 +60,7 @@ import type {
   JobPhoto,
 } from '../../types'
 
-type Tab = 'details' | 'crew' | 'contacts' | 'communications' | 'billing' | 'documents' | 'photos'
+type Tab = 'details' | 'crew' | 'contacts' | 'communications' | 'billing' | 'documents' | 'photos' | 'messages'
 
 const MESSAGE_TYPE_OPTIONS: { value: CommunicationMessageType; label: string }[] = [
   { value: 'text', label: 'Text' },
@@ -599,6 +600,7 @@ export function AdminProjectFormPage() {
               ['billing', 'Billing'],
               ['documents', 'Documents'],
               ['photos', 'Photos'],
+              ['messages', 'Messages'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -1341,6 +1343,10 @@ export function AdminProjectFormPage() {
             onClose={() => setLightbox(null)}
           />
         </div>
+      )}
+
+      {!isNew && tab === 'messages' && projectId && (
+        <JobChatPanel jobId={projectId} jobName={form.name || 'this job'} />
       )}
     </div>
   )

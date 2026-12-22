@@ -1,0 +1,223 @@
+import type {
+  ChatMessage,
+  Conversation,
+  ConversationMember,
+  ConversationRead,
+  MessagingSnapshot,
+} from '../types'
+import { uid } from './utils'
+
+const STORAGE_KEY = 'britton-field-messages'
+
+function isoHoursAgo(hours: number): string {
+  return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString()
+}
+
+export function createDemoMessaging(): MessagingSnapshot {
+  const dmId = 'conv-dm-1'
+  const jobId = 'conv-job-1'
+  const dmAt = isoHoursAgo(3)
+  const jobAt = isoHoursAgo(1.5)
+
+  const conversations: Conversation[] = [
+    {
+      id: dmId,
+      kind: 'direct',
+      projectId: null,
+      createdAt: isoHoursAgo(26),
+      updatedAt: dmAt,
+    },
+    {
+      id: jobId,
+      kind: 'job',
+      projectId: 'job-1',
+      createdAt: isoHoursAgo(20),
+      updatedAt: jobAt,
+    },
+  ]
+
+  const members: ConversationMember[] = [
+    { conversationId: dmId, userId: 'crew-1' },
+    { conversationId: dmId, userId: 'crew-2' },
+  ]
+
+  const messages: ChatMessage[] = [
+    {
+      id: 'msg-1',
+      conversationId: dmId,
+      authorId: 'crew-2',
+      body: 'Can you confirm the kitchen cabinet delivery window for tomorrow?',
+      createdAt: isoHoursAgo(5),
+    },
+    {
+      id: 'msg-2',
+      conversationId: dmId,
+      authorId: 'crew-1',
+      body: 'Yes — vendor said 8:30 to 10. I will be on site.',
+      createdAt: dmAt,
+    },
+    {
+      id: 'msg-3',
+      conversationId: jobId,
+      authorId: 'crew-6',
+      body: 'Punch list photos are in the library. Let’s walk the patio before lunch.',
+      createdAt: isoHoursAgo(4),
+    },
+    {
+      id: 'msg-4',
+      conversationId: jobId,
+      authorId: 'crew-2',
+      body: 'Copy. Crew is wrapping the island this morning.',
+      createdAt: jobAt,
+    },
+  ]
+
+  const reads: ConversationRead[] = [
+    { conversationId: dmId, userId: 'crew-1', lastReadAt: isoHoursAgo(6) },
+    { conversationId: jobId, userId: 'crew-1', lastReadAt: isoHoursAgo(6) },
+  ]
+
+  return { conversations, members, messages, reads }
+}
+
+export function loadDemoMessaging(): MessagingSnapshot {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return createDemoMessaging()
+    const parsed = JSON.parse(raw) as MessagingSnapshot
+    return {
+      conversations: parsed.conversations ?? [],
+      members: parsed.members ?? [],
+      messages: parsed.messages ?? [],
+      reads: parsed.reads ?? [],
+    }
+  } catch {
+    return createDemoMessaging()
+  }
+}
+
+export function saveDemoMessaging(snapshot: MessagingSnapshot): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
+}
+
+export function resetDemoMessaging(): MessagingSnapshot {
+  const next = createDemoMessaging()
+  saveDemoMessaging(next)
+  return next
+}
+
+export function findDirectConversation(
+  snapshot: MessagingSnapshot,
+  userId: string,
+  otherId: string,
+): Conversation | undefined {
+  return snapshot.conversations.find((conversation) => {
+    if (conversation.kind !== 'direct') return false
+    const memberIds = snapshot.members
+      .filter((member) => member.conversationId === conversation.id)
+      .map((member) => member.userId)
+    return memberIds.includes(userId) && memberIds.includes(otherId) && memberIds.length === 2
+  })
+}
+
+export function ensureDirectConversation(
+  snapshot: MessagingSnapshot,
+  userId: string,
+  otherId: string,
+): { snapshot: MessagingSnapshot; conversation: Conversation } {
+  const existing = findDirectConversation(snapshot, userId, otherId)
+  if (existing) return { snapshot, conversation: existing }
+
+  const now = new Date().toISOString()
+  const conversation: Conversation = {
+    id: uid('conv'),
+    kind: 'direct',
+    projectId: null,
+    createdAt: now,
+    updatedAt: now,
+  }
+  return {
+    conversation,
+    snapshot: {
+      ...snapshot,
+      conversations: [conversation, ...snapshot.conversations],
+      members: [
+        ...snapshot.members,
+        { conversationId: conversation.id, userId },
+        { conversationId: conversation.id, userId: otherId },
+      ],
+    },
+  }
+}
+
+export function ensureJobConversation(
+  snapshot: MessagingSnapshot,
+  projectId: string,
+): { snapshot: MessagingSnapshot; conversation: Conversation } {
+  const existing = snapshot.conversations.find(
+    (conversation) => conversation.kind === 'job' && conversation.projectId === projectId,
+  )
+  if (existing) return { snapshot, conversation: existing }
+
+  const now = new Date().toISOString()
+  const conversation: Conversation = {
+    id: uid('conv'),
+    kind: 'job',
+    projectId,
+    createdAt: now,
+    updatedAt: now,
+  }
+  return {
+    conversation,
+    snapshot: {
+      ...snapshot,
+      conversations: [conversation, ...snapshot.conversations],
+    },
+  }
+}
+
+export function appendDemoMessage(
+  snapshot: MessagingSnapshot,
+  input: { conversationId: string; authorId: string; body: string },
+): MessagingSnapshot {
+  const now = new Date().toISOString()
+  const message: ChatMessage = {
+    id: uid('msg'),
+    conversationId: input.conversationId,
+    authorId: input.authorId,
+    body: input.body,
+    createdAt: now,
+  }
+  return {
+    ...snapshot,
+    messages: [...snapshot.messages, message],
+    conversations: snapshot.conversations.map((conversation) =>
+      conversation.id === input.conversationId ? { ...conversation, updatedAt: now } : conversation,
+    ),
+  }
+}
+
+export function markDemoRead(
+  snapshot: MessagingSnapshot,
+  conversationId: string,
+  userId: string,
+): MessagingSnapshot {
+  const now = new Date().toISOString()
+  const existing = snapshot.reads.find(
+    (read) => read.conversationId === conversationId && read.userId === userId,
+  )
+  if (existing) {
+    return {
+      ...snapshot,
+      reads: snapshot.reads.map((read) =>
+        read.conversationId === conversationId && read.userId === userId
+          ? { ...read, lastReadAt: now }
+          : read,
+      ),
+    }
+  }
+  return {
+    ...snapshot,
+    reads: [...snapshot.reads, { conversationId, userId, lastReadAt: now }],
+  }
+}

@@ -737,6 +737,66 @@ export interface Database {
         }
         Update: Partial<Database['public']['Tables']['personnel_documents']['Insert']>
       }
+      conversations: {
+        Row: {
+          id: string
+          kind: 'direct' | 'job'
+          project_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          kind: 'direct' | 'job'
+          project_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['conversations']['Insert']>
+      }
+      conversation_members: {
+        Row: {
+          conversation_id: string
+          user_id: string
+          created_at: string
+        }
+        Insert: {
+          conversation_id: string
+          user_id: string
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['conversation_members']['Insert']>
+      }
+      messages: {
+        Row: {
+          id: string
+          conversation_id: string
+          author_id: string
+          body: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          conversation_id: string
+          author_id: string
+          body: string
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['messages']['Insert']>
+      }
+      conversation_reads: {
+        Row: {
+          conversation_id: string
+          user_id: string
+          last_read_at: string
+        }
+        Insert: {
+          conversation_id: string
+          user_id: string
+          last_read_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['conversation_reads']['Insert']>
+      }
       personnel_activity_log: {
         Row: {
           id: string
@@ -761,12 +821,22 @@ export interface Database {
       }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      get_or_create_direct_conversation: {
+        Args: { p_other: string }
+        Returns: string
+      }
+      get_or_create_job_conversation: {
+        Args: { p_project_id: string }
+        Returns: string
+      }
+    }
     Enums: {
       app_role: AppRole
       job_status: JobStatus
       log_status: LogStatus
       photo_category: PhotoCategory
+      conversation_kind: 'direct' | 'job'
       personnel_classification: PersonnelClassification
       personnel_status: PersonnelStatus
       verification_status: VerificationStatus

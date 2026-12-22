@@ -4,9 +4,11 @@ import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useApp } from '../context/AppContext'
+import { useMessaging } from '../context/MessagingContext'
 
 export function PrivacyPage() {
   const { resetDemo } = useApp()
+  const { resetDemo: resetDemoMessages } = useMessaging()
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -25,7 +27,7 @@ export function PrivacyPage() {
         <Principle
           icon={<EyeOff className="h-5 w-5" />}
           title="No employee tracking"
-          body="No continuous GPS tracking, background location, geofencing, automatic attendance, productivity scores, or hidden usage monitoring."
+          body="No continuous GPS tracking, background location, geofencing, automatic attendance, productivity scores, or hidden usage monitoring. Office roles can see who currently has the app open. That status is live only — the app does not keep last-seen history."
         />
         <Principle
           icon={<MapPin className="h-5 w-5" />}
@@ -45,7 +47,7 @@ export function PrivacyPage() {
         <Principle
           icon={<Shield className="h-5 w-5" />}
           title="What is saved"
-          body="When connected to the company workspace, job details, logs, photos, and Document Library files are stored in Great Britton’s secured Supabase project (encryption in transit; private storage at rest). California-oriented practice: limit who can see personal and confidential project information, and keep need-to-know access. Demo mode may still keep sample data only on this device."
+          body="When connected to the company workspace, job details, logs, photos, messages, and Document Library files are stored in Great Britton’s secured Supabase project (encryption in transit; private storage at rest). Direct messages are visible to the two people in the thread. Job chat is visible to people who can open that job. California-oriented practice: limit who can see personal and confidential project information, and keep need-to-know access. Demo mode may still keep sample data only on this device."
         />
       </Card>
 
@@ -68,7 +70,10 @@ export function PrivacyPage() {
           className="mt-4"
           variant="outline"
           onClick={() => {
-            if (confirm('Reset all demo data?')) void resetDemo()
+            if (confirm('Reset all demo data?')) {
+              void resetDemo()
+              resetDemoMessages()
+            }
           }}
         >
           Reset Demo Data

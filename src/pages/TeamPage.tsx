@@ -1,15 +1,20 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Mail, Phone, Users } from 'lucide-react'
+import { Mail, MessageSquare, Phone, Users } from 'lucide-react'
+import { OnlineDot } from '../components/OnlineDot'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { SearchInput } from '../components/ui/SearchInput'
 import { useApp } from '../context/AppContext'
+import { useAuth } from '../context/AuthContext'
+import { usePresence } from '../context/PresenceContext'
 import { emailHref, phoneHref } from '../lib/utils'
 
 export function TeamPage() {
-  const { data, getJob } = useApp()
+  const { data, getJob, currentUser } = useApp()
+  const { isOffice } = useAuth()
+  const { isOnline } = usePresence()
   const [query, setQuery] = useState('')
 
   const people = useMemo(() => {
@@ -28,7 +33,7 @@ export function TeamPage() {
       <header className="animate-fade-up">
         <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Team Directory</h1>
         <p className="mt-1 text-ink-muted">
-          Great Britton crew — call or email. Customer contacts live under Customers.
+          Great Britton crew — message, call, or email. Customer contacts live under Customers.
         </p>
       </header>
 
@@ -59,11 +64,22 @@ export function TeamPage() {
                       .join('')}
                   </div>
                   <div className="min-w-0">
-                    <p className="font-semibold text-ink">{person.name}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold text-ink">{person.name}</p>
+                      {isOffice && <OnlineDot online={isOnline(person.id)} />}
+                    </div>
                     <p className="text-sm text-ink-muted">{person.role}</p>
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
+                  {person.id !== currentUser?.id && (
+                    <Link to={`/messages?with=${person.id}`}>
+                      <Button size="sm">
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        Message
+                      </Button>
+                    </Link>
+                  )}
                   <a href={phoneHref(person.phone)}>
                     <Button size="sm" variant="outline">
                       <Phone className="h-3.5 w-3.5" />

@@ -172,6 +172,42 @@ export interface ActivityItem {
   authorId?: string
 }
 
+export type ConversationKind = 'direct' | 'job'
+
+export interface Conversation {
+  id: string
+  kind: ConversationKind
+  projectId: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ConversationMember {
+  conversationId: string
+  userId: string
+}
+
+export interface ChatMessage {
+  id: string
+  conversationId: string
+  authorId: string
+  body: string
+  createdAt: string
+}
+
+export interface ConversationRead {
+  conversationId: string
+  userId: string
+  lastReadAt: string
+}
+
+export interface MessagingSnapshot {
+  conversations: Conversation[]
+  members: ConversationMember[]
+  messages: ChatMessage[]
+  reads: ConversationRead[]
+}
+
 export interface AppData {
   version: number
   currentUserId: string

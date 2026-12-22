@@ -139,6 +139,26 @@ const SECTIONS: HelpSection[] = [
     related: [{ label: 'Photos', to: '/photos' }],
   },
   {
+    id: 'messages',
+    title: 'Messages',
+    summary: 'Direct messages with the crew, plus a chat on each job.',
+    icon: MessageSquareText,
+    steps: [
+      'Open Messages from the sidebar, or tap Message on a Team card.',
+      'Start a direct conversation with another crew member.',
+      'Open a job to use that job’s chat — everyone who can open the job can read and reply.',
+      'Unread counts appear on Messages until you open the thread.',
+    ],
+    tips: [
+      'Job chat is for the people on that job, not customer texts or emails.',
+      'Office roles can see who currently has the app open. Crew do not see online status.',
+    ],
+    related: [
+      { label: 'Messages', to: '/messages' },
+      { label: 'Team', to: '/team' },
+    ],
+  },
+  {
     id: 'team-customers',
     title: 'Team & Customers',
     summary: 'Internal crew directory vs external site contacts.',

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { CustomerCommunicationViewModal } from '../components/CustomerCommunicationViewModal'
 import { JobDocumentsPanel } from '../components/documents/JobDocumentsPanel'
+import { JobChatPanel } from '../components/messages/JobChatPanel'
 import { LocationDetailsModal } from '../components/LocationDetailsModal'
 import { PhotoCapturePanel } from '../components/PhotoCapturePanel'
 import { PhotoGallery } from '../components/PhotoGallery'
@@ -592,6 +593,8 @@ export function JobDetailPage() {
           </ul>
         </Card>
       </section>
+
+      <JobChatPanel jobId={job.id} jobName={job.name} />
 
       {/* Photos from master library for this job */}
       <section className="space-y-4">

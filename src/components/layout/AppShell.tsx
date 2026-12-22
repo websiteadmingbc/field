@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Settings2,
   Shield,
   Users,
@@ -18,6 +19,7 @@ import {
 import { useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
+import { useMessaging } from '../../context/MessagingContext'
 import { BrandMark } from '../BrandMark'
 import { ThemeToggle } from '../ThemeToggle'
 import { cn } from '../../lib/utils'
@@ -35,6 +37,7 @@ type NavItem = {
 export function AppShell() {
   const { currentUser, unreadCount, resetDemo, remote } = useApp()
   const { configured, profile, signOut, isOffice } = useAuth()
+  const { unreadCount: messageUnread, resetDemo: resetDemoMessages } = useMessaging()
   const showAdmin = canAccessAdminConsole(profile?.app_role)
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
@@ -48,6 +51,7 @@ export function AppShell() {
       { to: '/log', label: 'Daily Log', icon: ClipboardList },
       { to: '/photos', label: 'Photos', icon: Camera },
       { to: '/team', label: 'Team', icon: Users },
+      { to: '/messages', label: 'Messages', icon: MessageSquare },
       { to: '/customers', label: 'Customers', icon: Building2 },
       { to: '/notifications', label: 'Updates', icon: Bell },
       ...(showAdmin
@@ -70,14 +74,14 @@ export function AppShell() {
         ...(showAdmin
           ? [{ to: '/admin/people', label: 'Ops', icon: Settings2, activePrefix: '/admin' }]
           : []),
-        { to: '/photos', label: 'Photos', icon: Camera },
+        { to: '/messages', label: 'Chat', icon: MessageSquare },
         { to: '/notifications', label: 'Updates', icon: Bell },
       ]
     }
     return [
       { to: '/', label: 'Today', icon: Home, end: true },
       { to: '/jobs', label: 'Jobs', icon: Briefcase },
-      { to: '/log', label: 'Log', icon: ClipboardList },
+      { to: '/messages', label: 'Chat', icon: MessageSquare },
       { to: '/photos', label: 'Photos', icon: Camera },
       { to: '/notifications', label: 'Updates', icon: Bell },
     ]
@@ -131,6 +135,11 @@ export function AppShell() {
                   {unreadCount}
                 </span>
               )}
+              {item.to === '/messages' && messageUnread > 0 && (
+                <span className="rounded-full bg-black/20 px-2 py-0.5 text-xs font-semibold normal-case tracking-normal">
+                  {messageUnread}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -163,6 +172,7 @@ export function AppShell() {
               onClick={() => {
                 if (confirm('Reset all demo data to the original sample set?')) {
                   void resetDemo()
+                  resetDemoMessages()
                 }
               }}
               className="mt-1 w-full rounded-md px-3 py-2 text-left text-xs uppercase tracking-wider text-white/40 transition hover:bg-white/5 hover:text-white/70"
@@ -185,6 +195,18 @@ export function AppShell() {
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle variant="icon" />
+            <NavLink
+              to="/messages"
+              className="relative flex h-10 w-10 items-center justify-center rounded-md border border-gold-line/50 text-ink"
+              aria-label="Messages"
+            >
+              <MessageSquare className="h-5 w-5" />
+              {messageUnread > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-teal-fill px-1 text-[10px] font-bold text-on-teal">
+                  {messageUnread}
+                </span>
+              )}
+            </NavLink>
             <NavLink
               to="/notifications"
               className="relative flex h-10 w-10 items-center justify-center rounded-md border border-gold-line/50 text-ink"
@@ -246,7 +268,12 @@ export function AppShell() {
                     }
                   >
                     <item.icon className="h-5 w-5" />
-                    {item.label}
+                    <span className="flex-1">{item.label}</span>
+                    {item.to === '/messages' && messageUnread > 0 && (
+                      <span className="rounded-full bg-black/20 px-2 py-0.5 text-xs font-semibold normal-case tracking-normal">
+                        {messageUnread}
+                      </span>
+                    )}
                   </NavLink>
                 ))}
               </nav>
@@ -270,6 +297,7 @@ export function AppShell() {
                     onClick={() => {
                       if (confirm('Reset all demo data to the original sample set?')) {
                         void resetDemo()
+                        resetDemoMessages()
                         setMenuOpen(false)
                       }
                     }}
@@ -313,6 +341,9 @@ export function AppShell() {
                       <item.icon className={cn('h-5 w-5', active && 'stroke-[2.5]')} />
                       {item.label}
                       {item.to === '/notifications' && unreadCount > 0 && (
+                        <span className="absolute right-1 top-0 h-2 w-2 rounded-full bg-teal-fill" />
+                      )}
+                      {item.to === '/messages' && messageUnread > 0 && (
                         <span className="absolute right-1 top-0 h-2 w-2 rounded-full bg-teal-fill" />
                       )}
                     </>

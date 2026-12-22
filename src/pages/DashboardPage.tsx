@@ -7,11 +7,14 @@ import {
   LayoutDashboard,
   RefreshCw,
 } from 'lucide-react'
+import { OnlineDot } from '../components/OnlineDot'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { Card, SectionHeader } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Button } from '../components/ui/Button'
+import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
+import { usePresence } from '../context/PresenceContext'
 import { canAccessAdminConsole } from '../types/auth'
 import {
   fetchNoticesForProjects,
@@ -36,8 +39,13 @@ function statusCounts(projects: ProjectRow[]) {
 }
 
 export function DashboardPage() {
-  const { profile, configured } = useAuth()
+  const { profile, configured, isOffice } = useAuth()
+  const { data, currentUser } = useApp()
+  const { onlineIds } = usePresence()
   const showAdmin = canAccessAdminConsole(profile?.app_role)
+  const onlinePeople = data.contacts
+    .filter((contact) => contact.isCrew && onlineIds.has(contact.id))
+    .sort((a, b) => a.name.localeCompare(b.name))
   const [projects, setProjects] = useState<ProjectRow[]>([])
   const [notices, setNotices] = useState<ProjectNotice[]>([])
   const [loading, setLoading] = useState(true)
@@ -231,6 +239,54 @@ export function DashboardPage() {
               </div>
             )}
           </section>
+
+          {isOffice && (
+            <section className="animate-fade-up stagger-2">
+              <SectionHeader
+                title="Online now"
+                subtitle="People with Britton Field open. No history is kept."
+              />
+              {onlinePeople.length === 0 ? (
+                <Card className="mt-4 p-5">
+                  <p className="text-sm text-ink-muted">No one is showing as online right now.</p>
+                </Card>
+              ) : (
+                <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {onlinePeople.map((person) => {
+                    const isSelf = person.id === currentUser?.id
+                    const content = (
+                      <>
+                        <div>
+                          <p className="text-sm font-semibold text-ink">
+                            {person.name}
+                            {isSelf ? ' · You' : ''}
+                          </p>
+                          <p className="text-xs text-ink-muted">{person.role}</p>
+                        </div>
+                        <OnlineDot online />
+                      </>
+                    )
+                    return (
+                      <li key={person.id}>
+                        {isSelf ? (
+                          <div className="flex items-center justify-between rounded-md border border-border bg-surface-raised px-4 py-3">
+                            {content}
+                          </div>
+                        ) : (
+                          <Link
+                            to={`/messages?with=${person.id}`}
+                            className="flex items-center justify-between rounded-md border border-border bg-surface-raised px-4 py-3 transition hover:border-gold-line/60"
+                          >
+                            {content}
+                          </Link>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
 
           <section className="animate-fade-up stagger-3">
             <SectionHeader title="Recent site notices" subtitle="Posted from the app by managers" />
