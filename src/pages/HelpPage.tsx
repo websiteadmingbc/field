@@ -16,6 +16,7 @@ import {
   Building2,
   FileText,
   MessageSquareText,
+  Smartphone,
 } from 'lucide-react'
 import { Card } from '../components/ui/Card'
 import { cn } from '../lib/utils'
@@ -43,7 +44,7 @@ const SECTIONS: HelpSection[] = [
     body: [
       'Britton Field is the crew companion for Great Britton Construction. Field roles use Today, Jobs, Daily Log, and Photos. Office roles also get Dashboard and (when permitted) Operations.',
       'Use the left sidebar on desktop, or the bottom bar / menu on mobile. Your name and role appear at the bottom of the sidebar.',
-      'On iPhone, add Britton Field to the Home Screen so it opens like an app. Message alerts need that Home Screen icon.',
+      'On iPhone, add Britton Field to the Home Screen so it opens like an app. Message alerts need that Home Screen icon. See iPhone Home bookmark for the steps.',
     ],
     tips: [
       'Office users see Dashboard as home; crew see Today.',
@@ -70,6 +71,32 @@ const SECTIONS: HelpSection[] = [
     related: [{ label: 'Sign in', to: '/login' }],
   },
   {
+    id: 'iphone-home-bookmark',
+    title: 'iPhone Home bookmark',
+    summary: 'Add Britton Field to the iPhone Home Screen from Safari, then turn on message alerts.',
+    icon: Smartphone,
+    steps: [
+      'On the iPhone, open Safari. Go to field.greatbrittongc.com and sign in.',
+      'Tap the Share button at the bottom of Safari. It looks like a square with an arrow pointing up.',
+      'Scroll the Share menu and tap Add to Home Screen.',
+      'Leave the name as Britton Field, then tap Add. A Britton Field icon appears on the Home Screen.',
+      'Close Safari. Open Britton Field from that new Home Screen icon, not from the Safari tab.',
+      'Open Messages. In Message alerts, tap Enable alerts.',
+      'When iPhone asks to allow notifications, tap Allow.',
+      'Keep Britton Field active on the phone. Do not shut the app down, so you receive a notification when a message is sent to you.',
+    ],
+    tips: [
+      'Use Safari for this. Other iPhone browsers may not offer Add to Home Screen the same way.',
+      'A Safari tab cannot receive message notifications. The Home Screen icon is required.',
+      'If alerts were blocked, open iPhone Settings → Notifications → Britton Field and allow notifications, then open the Home Screen app again.',
+      'Leave Britton Field running on the phone. If you shut it down, message notifications may not arrive.',
+    ],
+    related: [
+      { label: 'Messages', to: '/messages' },
+      { label: 'Sign in', to: '/login' },
+    ],
+  },
+  {
     id: 'today-dashboard',
     title: 'Today & Dashboard',
     summary: 'Day view for crew; company overview for office.',
@@ -91,13 +118,14 @@ const SECTIONS: HelpSection[] = [
     steps: [
       'Open My Jobs from the sidebar (your assigned work).',
       'Tap a job to open details.',
-      'Update status when allowed (office roles).',
+      'Update status when allowed (office roles). Use NEW Prospect for jobs you are bidding on.',
       'Check off checklist items, add notes, and track materials as work progresses.',
       'Use Directions / location details when you need to get to the site — location sharing is optional.',
       'Capture or review photos tagged to that job.',
     ],
     tips: [
       'Crew typically see only jobs they are assigned to.',
+      'NEW Prospect marks a bid. Those jobs stay out of Today until the status changes.',
       'Company-wide job setup lives under Operations → All Jobs.',
       'Site contacts (customer / GC / inspector) live on the job and in Customers — not in Team.',
     ],
@@ -151,13 +179,15 @@ const SECTIONS: HelpSection[] = [
       'Group chats sit above Team members. Direct messages stay between the two of you. Job chat is only for people who can open that job.',
       'Only the person who started a direct or group conversation can archive it. Anyone who can open a job can archive that job chat from Messages. Open Archived to find those threads, then restore them or wait for a new message.',
       'Unread counts appear on Messages until you open the thread.',
-      'On iPhone, add Britton Field to the Home Screen, open it from that icon, then tap Enable alerts on Messages. After that, a new message can show an iPhone notification.',
+      'To include a document, tap the paperclip, choose the file, then send. You can send a document with or without a written message.',
+      'On iPhone, follow iPhone Home bookmark: add the Home Screen icon from Safari, open that icon, then tap Enable alerts on Messages.',
     ],
     tips: [
       'The line under each conversation says who can see it.',
       'Job chat is for the people on that job, not customer texts or emails.',
       'Office roles can see who currently has the app open. Crew do not see online status.',
       'iPhone message alerts work from the Home Screen app. A Safari tab cannot receive them.',
+      'Documents in a chat are visible to everyone who can open that conversation.',
     ],
     related: [
       { label: 'Messages', to: '/messages' },
@@ -288,6 +318,7 @@ const SECTIONS: HelpSection[] = [
       'After creating a job, assign crew next — otherwise field users may not see it.',
       'Photos on a job also feed the shared Photos library.',
       'My Jobs in the sidebar is your assigned list; All Jobs is company-wide management.',
+      'Use NEW Prospect for jobs you are bidding on. Change the status when the job is awarded and scheduled.',
       'Use Archive on a job to hide it from field lists without deleting. Toggle Show archived on All Jobs to find it again, or Unarchive from the job form.',
       'Delete permanently removes the job and related logs/photos/notices — prefer Archive when unsure.',
     ],

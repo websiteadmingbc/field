@@ -107,6 +107,8 @@ export async function geocodeAddress(query: string): Promise<{ lat: number; lng:
 
 export function statusLabel(status: JobStatus): string {
   switch (status) {
+    case 'prospect':
+      return 'NEW Prospect'
     case 'scheduled':
       return 'Scheduled'
     case 'in_progress':
@@ -122,6 +124,8 @@ export function statusLabel(status: JobStatus): string {
 
 export function statusTone(status: JobStatus): string {
   switch (status) {
+    case 'prospect':
+      return 'bg-gold-soft text-gold'
     case 'scheduled':
       return 'bg-sky-soft text-sky'
     case 'in_progress':
@@ -133,6 +137,16 @@ export function statusTone(status: JobStatus): string {
     case 'archived':
       return 'bg-surface-raised text-ink-muted'
   }
+}
+
+export function messagePreview(message: { body: string; attachments?: Array<{ fileName: string }> } | null | undefined): string {
+  if (!message) return ''
+  const text = message.body.trim()
+  if (text) return text
+  const first = message.attachments?.[0]?.fileName
+  if (!first) return 'Document'
+  const extra = (message.attachments?.length ?? 0) - 1
+  return extra > 0 ? `${first} +${extra}` : first
 }
 
 export function greetingForHour(date = new Date()): string {

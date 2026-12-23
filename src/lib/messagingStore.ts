@@ -3,6 +3,7 @@ import type {
   Conversation,
   ConversationMember,
   ConversationRead,
+  MessageAttachment,
   MessagingSnapshot,
 } from '../types'
 import { uid } from './utils'
@@ -54,6 +55,7 @@ export function createDemoMessaging(): MessagingSnapshot {
       authorId: 'crew-2',
       body: 'Can you confirm the kitchen cabinet delivery window for tomorrow?',
       createdAt: isoHoursAgo(5),
+      attachments: [],
     },
     {
       id: 'msg-2',
@@ -61,6 +63,7 @@ export function createDemoMessaging(): MessagingSnapshot {
       authorId: 'crew-1',
       body: 'Yes — vendor said 8:30 to 10. I will be on site.',
       createdAt: dmAt,
+      attachments: [],
     },
     {
       id: 'msg-3',
@@ -68,6 +71,7 @@ export function createDemoMessaging(): MessagingSnapshot {
       authorId: 'crew-6',
       body: 'Punch list photos are in the library. Let’s walk the patio before lunch.',
       createdAt: isoHoursAgo(4),
+      attachments: [],
     },
     {
       id: 'msg-4',
@@ -75,6 +79,7 @@ export function createDemoMessaging(): MessagingSnapshot {
       authorId: 'crew-2',
       body: 'Copy. Crew is wrapping the island this morning.',
       createdAt: jobAt,
+      attachments: [],
     },
   ]
 
@@ -102,7 +107,10 @@ export function loadDemoMessaging(): MessagingSnapshot {
           null,
       })),
       members: parsed.members ?? [],
-      messages: parsed.messages ?? [],
+      messages: (parsed.messages ?? []).map((message) => ({
+        ...message,
+        attachments: message.attachments ?? [],
+      })),
       reads: parsed.reads ?? [],
       archives: parsed.archives ?? [],
     }
@@ -229,15 +237,28 @@ export function ensureJobConversation(
 
 export function appendDemoMessage(
   snapshot: MessagingSnapshot,
-  input: { conversationId: string; authorId: string; body: string },
+  input: { conversationId: string; authorId: string; body: string; files?: File[] },
 ): MessagingSnapshot {
   const now = new Date().toISOString()
+  const messageId = uid('msg')
+  const attachments: MessageAttachment[] = (input.files ?? []).map((file) => ({
+    id: uid('att'),
+    messageId,
+    conversationId: input.conversationId,
+    fileName: file.name,
+    mimeType: file.type || 'application/octet-stream',
+    sizeBytes: file.size,
+    storagePath: '',
+    createdAt: now,
+    localUrl: URL.createObjectURL(file),
+  }))
   const message: ChatMessage = {
-    id: uid('msg'),
+    id: messageId,
     conversationId: input.conversationId,
     authorId: input.authorId,
     body: input.body,
     createdAt: now,
+    attachments,
   }
   return {
     ...snapshot,

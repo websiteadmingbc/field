@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { loadAppData, resetDemoData, saveAppData, seedDemoPhotoBlobs } from '../lib/storage'
 import { savePhotoBlob } from '../lib/idb'
-import { uid, todayISO } from '../lib/utils'
+import { statusLabel, uid, todayISO } from '../lib/utils'
 import { getSupabase } from '../lib/supabase/client'
 import { loadRemoteAppData } from '../lib/supabase/loadAppData'
 import { extensionForImage, guessImageContentType } from '../lib/supabase/photos'
@@ -182,7 +182,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             jobId,
             type: 'status',
             title: 'Status updated',
-            body: `Job marked ${status.replace('_', ' ')}`,
+            body: `Job marked ${statusLabel(status)}`,
             createdAt: new Date().toISOString(),
             authorId: prev.currentUserId,
           },

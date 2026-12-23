@@ -40,13 +40,13 @@ const TOOL_DEFS = [
     function: {
       name: 'list_projects',
       description:
-        'List jobs. Filter by status (scheduled, in_progress, completed, on_hold, archived) or search name/client/job number/city.',
+        'List jobs. Filter by status (prospect, scheduled, in_progress, completed, on_hold, archived) or search name/client/job number/city.',
       parameters: {
         type: 'object',
         properties: {
           status: {
             type: 'string',
-            enum: ['scheduled', 'in_progress', 'completed', 'on_hold', 'archived'],
+            enum: ['prospect', 'scheduled', 'in_progress', 'completed', 'on_hold', 'archived'],
           },
           search: { type: 'string' },
           limit: { type: 'integer', minimum: 1, maximum: 50 },
@@ -365,7 +365,11 @@ async function toolFieldSummary(admin: SupabaseClient) {
   }
   const today = new Date().toISOString().slice(0, 10)
   const todayJobs = projects.filter(
-    (p) => p.scheduled_date === today && p.status !== 'completed' && p.status !== 'archived',
+    (p) =>
+      p.scheduled_date === today &&
+      p.status !== 'completed' &&
+      p.status !== 'archived' &&
+      p.status !== 'prospect',
   )
   const people = peopleRes.data ?? []
   const peopleByRole = people.reduce<Record<string, number>>((acc, row) => {

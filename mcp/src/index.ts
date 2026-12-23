@@ -140,7 +140,11 @@ function createServer() {
 
       const today = new Date().toISOString().slice(0, 10)
       const todayJobs = projects.filter(
-        (p) => p.scheduled_date === today && p.status !== 'completed' && p.status !== 'archived',
+        (p) =>
+          p.scheduled_date === today &&
+          p.status !== 'completed' &&
+          p.status !== 'archived' &&
+          p.status !== 'prospect',
       )
 
       const peopleByRole = people.reduce<Record<string, number>>((acc, row) => {
@@ -169,10 +173,10 @@ function createServer() {
     {
       title: 'List projects',
       description:
-        'List Field jobs/projects. Filter by status (scheduled, in_progress, completed, on_hold, archived) or free-text search on name, client, job number, city.',
+        'List Field jobs/projects. Filter by status (prospect, scheduled, in_progress, completed, on_hold, archived) or free-text search on name, client, job number, city.',
       inputSchema: z.object({
         status: z
-          .enum(['scheduled', 'in_progress', 'completed', 'on_hold', 'archived'])
+          .enum(['prospect', 'scheduled', 'in_progress', 'completed', 'on_hold', 'archived'])
           .optional()
           .describe('Optional status filter'),
         search: z.string().optional().describe('Search name, client, job number, or city'),

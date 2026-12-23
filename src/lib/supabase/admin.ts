@@ -57,6 +57,7 @@ export const JOB_TYPE_OPTIONS: JobType[] = [
 ]
 
 export const JOB_STATUS_OPTIONS: JobStatus[] = [
+  'prospect',
   'scheduled',
   'in_progress',
   'completed',
@@ -66,6 +67,7 @@ export const JOB_STATUS_OPTIONS: JobStatus[] = [
 
 /** Statuses shown when actively editing a live job (archive is a separate action). */
 export const JOB_ACTIVE_STATUS_OPTIONS: JobStatus[] = [
+  'prospect',
   'scheduled',
   'in_progress',
   'completed',

@@ -156,7 +156,7 @@ Deno.serve(async (req) => {
 
     const body = JSON.stringify({
       title,
-      body: preview(message.body),
+      body: preview(message.body) || 'Sent a document',
       url: `/messages?c=${message.conversation_id}`,
     })
 

@@ -48,6 +48,7 @@ import {
   hasMapCoords,
   phoneHref,
   staticMapPreviewUrl,
+  statusLabel,
 } from '../lib/utils'
 import type {
   CommunicationMessageType,
@@ -72,7 +73,7 @@ const COMM_PRIORITY_LABELS: Record<CommunicationPriority, string> = {
   urgent: 'Urgent',
 }
 
-const statusOptions: JobStatus[] = ['scheduled', 'in_progress', 'on_hold', 'completed']
+const statusOptions: JobStatus[] = ['prospect', 'scheduled', 'in_progress', 'on_hold', 'completed']
 const materialStatuses: MaterialStatus[] = ['needed', 'ordered', 'delivered', 'missing']
 
 export function JobDetailPage() {
@@ -224,7 +225,7 @@ export function JobDetailPage() {
             >
               {statusOptions.map((s) => (
                 <option key={s} value={s}>
-                  {s === 'in_progress' ? 'In Progress' : s === 'on_hold' ? 'On Hold' : s.charAt(0).toUpperCase() + s.slice(1)}
+                  {statusLabel(s)}
                 </option>
               ))}
             </select>

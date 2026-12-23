@@ -12,7 +12,7 @@ import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useMessaging, type ConversationSummary } from '../context/MessagingContext'
 import { usePresence } from '../context/PresenceContext'
-import { cn, formatDateTime } from '../lib/utils'
+import { cn, formatDateTime, messagePreview } from '../lib/utils'
 
 function kindLabel(kind: ConversationSummary['kind']): string {
   if (kind === 'group') return 'Group'
@@ -86,7 +86,7 @@ export function MessagesPage() {
     return conversations.filter((conversation) => {
       if (showArchived ? !conversation.archived : conversation.archived) return false
       if (!q) return true
-      return `${conversation.title} ${conversation.subtitle} ${conversation.audience} ${conversation.lastMessage?.body ?? ''}`
+      return `${conversation.title} ${conversation.subtitle} ${conversation.audience} ${messagePreview(conversation.lastMessage)}`
         .toLowerCase()
         .includes(q)
     })
@@ -410,7 +410,7 @@ export function MessagesPage() {
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-xs text-ink-muted">
-                        {conversation.lastMessage?.body ?? conversation.subtitle}
+                        {messagePreview(conversation.lastMessage) || conversation.subtitle}
                       </p>
                       {isOffice && conversation.otherUserId && (
                         <OnlineDot online={isOnline(conversation.otherUserId)} label={false} />

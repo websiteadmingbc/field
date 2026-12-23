@@ -28,6 +28,7 @@ import type { JobStatus } from '../types'
 
 function statusCounts(projects: ProjectRow[]) {
   const counts: Record<JobStatus, number> = {
+    prospect: 0,
     scheduled: 0,
     in_progress: 0,
     completed: 0,
@@ -81,10 +82,18 @@ export function DashboardPage() {
     [projects],
   )
   const todays = useMemo(
-    () => projects.filter((p) => p.scheduled_date === today && p.status !== 'completed'),
+    () =>
+      projects.filter(
+        (p) =>
+          p.scheduled_date === today &&
+          p.status !== 'completed' &&
+          p.status !== 'prospect' &&
+          p.status !== 'archived',
+      ),
     [projects, today],
   )
   const onHold = useMemo(() => projects.filter((p) => p.status === 'on_hold'), [projects])
+  const prospects = useMemo(() => projects.filter((p) => p.status === 'prospect'), [projects])
   const projectName = useCallback(
     (id: string) => projects.find((p) => p.id === id)?.name ?? 'Job',
     [projects],
@@ -133,10 +142,11 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[
             { label: 'Active jobs', value: active.length, tone: 'text-ink' },
             { label: 'Today', value: todays.length, tone: 'text-teal' },
+            { label: 'NEW Prospect', value: counts.prospect, tone: 'text-gold' },
             { label: 'In progress', value: counts.in_progress, tone: 'text-ink' },
             { label: 'On hold', value: counts.on_hold, tone: 'text-amber' },
           ].map((stat) => (
@@ -161,6 +171,30 @@ export function DashboardPage() {
         <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">Loading…</p>
       ) : (
         <>
+          {prospects.length > 0 && (
+            <section className="animate-fade-up stagger-1">
+              <SectionHeader title="NEW Prospect" subtitle="Jobs currently being bid" />
+              <div className="mt-3 space-y-2">
+                {prospects.map((p) => (
+                  <Link
+                    key={p.id}
+                    to={`/jobs/${p.id}`}
+                    className="flex items-center gap-3 rounded-2xl border border-gold-line/40 bg-gold-soft/40 px-4 py-3 transition hover:border-gold-line"
+                  >
+                    <Briefcase className="h-5 w-5 shrink-0 text-gold" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-ink">{p.name}</p>
+                      <p className="text-xs text-ink-muted">
+                        {p.job_number} · {p.client}
+                      </p>
+                    </div>
+                    <StatusBadge status={p.status} />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           {onHold.length > 0 && (
             <section className="animate-fade-up stagger-1">
               <SectionHeader title="Needs attention" subtitle="Jobs currently on hold" />

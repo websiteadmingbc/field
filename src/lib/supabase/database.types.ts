@@ -818,6 +818,29 @@ export interface Database {
         }
         Update: Partial<Database['public']['Tables']['conversation_archives']['Insert']>
       }
+      message_attachments: {
+        Row: {
+          id: string
+          message_id: string
+          conversation_id: string
+          file_name: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          message_id: string
+          conversation_id: string
+          file_name: string
+          mime_type?: string
+          size_bytes?: number
+          storage_path: string
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['message_attachments']['Insert']>
+      }
       push_subscriptions: {
         Row: {
           id: string

@@ -1,4 +1,4 @@
-export type JobStatus = 'scheduled' | 'in_progress' | 'completed' | 'on_hold' | 'archived'
+export type JobStatus = 'prospect' | 'scheduled' | 'in_progress' | 'completed' | 'on_hold' | 'archived'
 export type JobType =
   | 'Residential Remodeling'
   | 'Kitchen Renovation'
@@ -190,12 +190,25 @@ export interface ConversationMember {
   userId: string
 }
 
+export interface MessageAttachment {
+  id: string
+  messageId: string
+  conversationId: string
+  fileName: string
+  mimeType: string
+  sizeBytes: number
+  storagePath: string
+  createdAt: string
+  localUrl?: string
+}
+
 export interface ChatMessage {
   id: string
   conversationId: string
   authorId: string
   body: string
   createdAt: string
+  attachments: MessageAttachment[]
 }
 
 export interface ConversationRead {

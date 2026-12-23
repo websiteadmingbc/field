@@ -8,6 +8,7 @@ import { cn, isToday, isUpcoming } from '../lib/utils'
 
 const filters = [
   { id: 'all', label: 'All' },
+  { id: 'prospect', label: 'NEW Prospect' },
   { id: 'today', label: 'Today' },
   { id: 'upcoming', label: 'Upcoming' },
   { id: 'in_progress', label: 'In Progress' },
@@ -26,10 +27,15 @@ export function JobsPage() {
     return data.jobs
       .filter((job) => {
         switch (filter) {
+          case 'prospect':
+            return job.status === 'prospect'
           case 'today':
-            return isToday(job.scheduledDate)
+            return isToday(job.scheduledDate) && job.status !== 'prospect'
           case 'upcoming':
-            return isUpcoming(job.scheduledDate) || (isToday(job.scheduledDate) && job.status === 'scheduled')
+            return (
+              job.status !== 'prospect' &&
+              (isUpcoming(job.scheduledDate) || (isToday(job.scheduledDate) && job.status === 'scheduled'))
+            )
           case 'in_progress':
             return job.status === 'in_progress'
           case 'completed':

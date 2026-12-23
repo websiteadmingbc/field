@@ -25,8 +25,10 @@ import {
   getOrCreateDirectConversation,
   getOrCreateGroupConversation,
   getOrCreateJobConversation,
+  loadRemoteAttachmentsForMessage,
   loadRemoteMessaging,
   markRemoteRead,
+  rowToAttachment,
   rowToMessage,
   sendRemoteMessage,
   setRemoteConversationArchived,
@@ -56,7 +58,7 @@ interface MessagingContextValue {
   openGroupChat: () => Promise<string>
   createGroupChat: (title: string, memberIds: string[]) => Promise<string>
   setArchived: (conversationId: string, archived: boolean) => Promise<void>
-  sendMessage: (conversationId: string, body: string) => Promise<void>
+  sendMessage: (conversationId: string, body: string, files?: File[]) => Promise<void>
   markRead: (conversationId: string) => Promise<void>
   resetDemo: () => void
 }
@@ -174,7 +176,45 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
             !snapshotRef.current.conversations.some((item) => item.id === message.conversationId)
           ) {
             void refresh()
+          } else {
+            void loadRemoteAttachmentsForMessage(message.id)
+              .then((attachments) => {
+                if (attachments.length === 0) return
+                setSnapshot((prev) => ({
+                  ...prev,
+                  messages: prev.messages.map((item) =>
+                    item.id === message.id ? { ...item, attachments } : item,
+                  ),
+                }))
+              })
+              .catch(() => undefined)
           }
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'message_attachments' },
+        (payload) => {
+          const attachment = rowToAttachment(
+            payload.new as {
+              id: string
+              message_id: string
+              conversation_id: string
+              file_name: string
+              mime_type: string
+              size_bytes: number
+              storage_path: string
+              created_at: string
+            },
+          )
+          setSnapshot((prev) => ({
+            ...prev,
+            messages: prev.messages.map((item) => {
+              if (item.id !== attachment.messageId) return item
+              if (item.attachments.some((existing) => existing.id === attachment.id)) return item
+              return { ...item, attachments: [...item.attachments, attachment] }
+            }),
+          }))
         },
       )
       .subscribe()
@@ -386,9 +426,9 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
   )
 
   const sendMessage = useCallback(
-    async (conversationId: string, body: string) => {
+    async (conversationId: string, body: string, files: File[] = []) => {
       const text = body.trim()
-      if (!text) return
+      if (!text && files.length === 0) return
       if (!userId) throw new Error('Sign in to send a message')
 
       if (remote) {
@@ -396,6 +436,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
           conversationId,
           authorId: userId,
           body: text,
+          files,
         })
         setSnapshot((prev) => {
           if (prev.messages.some((item) => item.id === message.id)) return prev
@@ -423,7 +464,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
 
       persistDemo(
         markDemoRead(
-          appendDemoMessage(snapshot, { conversationId, authorId: userId, body: text }),
+          appendDemoMessage(snapshot, { conversationId, authorId: userId, body: text, files }),
           conversationId,
           userId,
         ),

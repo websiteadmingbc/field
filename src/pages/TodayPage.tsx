@@ -15,7 +15,7 @@ export function TodayPage() {
   const { data, currentUser, unreadCount } = useApp()
   const today = todayISO()
   const todaysJobs = data.jobs
-    .filter((j) => j.scheduledDate === today && j.status !== 'completed')
+    .filter((j) => j.scheduledDate === today && j.status !== 'completed' && j.status !== 'prospect')
     .sort((a, b) => a.startTime.localeCompare(b.startTime))
 
   const notices = todaysJobs.flatMap((j) =>

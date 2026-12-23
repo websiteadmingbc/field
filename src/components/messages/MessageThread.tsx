@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Send } from 'lucide-react'
+import { FileText, Paperclip, Send, X } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { useApp } from '../../context/AppContext'
 import { useMessaging } from '../../context/MessagingContext'
+import { formatFileSize } from '../../types/documents'
+import { getMessageAttachmentUrl, MESSAGE_ATTACHMENT_ACCEPT, MAX_MESSAGE_ATTACHMENTS, validateMessageFiles } from '../../lib/supabase/messaging'
+import type { MessageAttachment } from '../../types'
 import { cn, formatDateTime } from '../../lib/utils'
 
 export function MessageThread({
@@ -17,9 +20,12 @@ export function MessageThread({
   const { currentUser, getContact } = useApp()
   const { messagesFor, sendMessage, markRead } = useMessaging()
   const [draft, setDraft] = useState('')
+  const [files, setFiles] = useState<File[]>([])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [openingId, setOpeningId] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const messages = conversationId ? messagesFor(conversationId) : []
 
   useEffect(() => {
@@ -33,14 +39,45 @@ export function MessageThread({
     list.scrollTop = list.scrollHeight
   }, [messages.length, conversationId])
 
+  function addFiles(list: FileList | null) {
+    if (!list || list.length === 0) return
+    const next = [...files, ...Array.from(list)]
+    try {
+      validateMessageFiles(next)
+      setFiles(next)
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not attach that document')
+    }
+  }
+
+  async function openAttachment(attachment: MessageAttachment) {
+    if (attachment.localUrl) {
+      window.open(attachment.localUrl, '_blank', 'noopener,noreferrer')
+      return
+    }
+    setOpeningId(attachment.id)
+    setError(null)
+    try {
+      const url = await getMessageAttachmentUrl(attachment.storagePath)
+      window.open(url, '_blank', 'noopener,noreferrer')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not open that document')
+    } finally {
+      setOpeningId(null)
+    }
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!conversationId || !draft.trim() || sending) return
+    if (!conversationId || sending) return
+    if (!draft.trim() && files.length === 0) return
     setSending(true)
     setError(null)
     try {
-      await sendMessage(conversationId, draft)
+      await sendMessage(conversationId, draft, files)
       setDraft('')
+      setFiles([])
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send message')
     } finally {
@@ -78,7 +115,29 @@ export function MessageThread({
                       {author?.name ?? 'Crew'}
                     </p>
                   )}
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.body}</p>
+                  {message.body && (
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.body}</p>
+                  )}
+                  {message.attachments.length > 0 && (
+                    <div className={cn('space-y-1.5', message.body && 'mt-2')}>
+                      {message.attachments.map((attachment) => (
+                        <button
+                          key={attachment.id}
+                          type="button"
+                          onClick={() => void openAttachment(attachment)}
+                          disabled={openingId === attachment.id}
+                          className={cn(
+                            'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs',
+                            mine ? 'bg-black/10 hover:bg-black/15' : 'bg-surface-raised hover:bg-surface',
+                          )}
+                        >
+                          <FileText className="h-3.5 w-3.5 shrink-0" />
+                          <span className="min-w-0 flex-1 truncate font-semibold">{attachment.fileName}</span>
+                          <span className="shrink-0 opacity-70">{formatFileSize(attachment.sizeBytes)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <p
                     className={cn(
                       'mt-1 text-[11px]',
@@ -99,7 +158,51 @@ export function MessageThread({
         className="sticky bottom-0 z-10 shrink-0 border-t border-border bg-surface-raised p-3"
       >
         {error && <p className="mb-2 text-sm text-rose">{error}</p>}
+        {files.length > 0 && (
+          <ul className="mb-2 flex flex-wrap gap-2">
+            {files.map((file, index) => (
+              <li
+                key={`${file.name}-${file.size}-${index}`}
+                className="flex max-w-full items-center gap-2 rounded-md border border-border bg-surface px-2 py-1 text-xs text-ink"
+              >
+                <FileText className="h-3.5 w-3.5 shrink-0 text-teal" />
+                <span className="truncate">{file.name}</span>
+                <span className="shrink-0 text-ink-subtle">{formatFileSize(file.size)}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${file.name}`}
+                  onClick={() => setFiles((current) => current.filter((_, item) => item !== index))}
+                  className="text-ink-muted hover:text-ink"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={MESSAGE_ATTACHMENT_ACCEPT}
+            multiple
+            className="hidden"
+            onChange={(event) => {
+              addFiles(event.target.files)
+              event.target.value = ''
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            className="h-11 shrink-0 px-3"
+            disabled={sending || files.length >= MAX_MESSAGE_ATTACHMENTS}
+            aria-label="Attach document"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Paperclip className="h-4 w-4" />
+          </Button>
           <textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -118,7 +221,7 @@ export function MessageThread({
             type="submit"
             size="md"
             className="h-11 shrink-0 px-4"
-            disabled={!draft.trim() || sending}
+            disabled={(!draft.trim() && files.length === 0) || sending}
             aria-label="Send message"
           >
             <Send className="h-4 w-4" />
