@@ -177,6 +177,7 @@ const SECTIONS: HelpSection[] = [
       'Open Messages from the sidebar, or tap Message on a Team card.',
       'Use New to start a named group chat, message one person, or open a job crew chat.',
       'Group chats sit above Team members. Direct messages stay between the two of you. Job chat is only for people who can open that job.',
+      'If you started a named group chat, tap the pencil next to the title to rename it. The Everyone chat keeps its name.',
       'Only the person who started a direct or group conversation can archive it. Anyone who can open a job can archive that job chat from Messages. Open Archived to find those threads, then restore them or wait for a new message.',
       'Unread counts appear on Messages until you open the thread.',
       'To include a document, tap the paperclip, choose the file, then send. You can send a document with or without a written message.',

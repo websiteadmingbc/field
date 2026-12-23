@@ -222,6 +222,20 @@ export async function createRemoteGroupConversation(
   return data as string
 }
 
+export async function renameRemoteGroupConversation(
+  conversationId: string,
+  title: string,
+): Promise<string> {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.rpc('rename_group_conversation', {
+    p_conversation_id: conversationId,
+    p_title: title,
+  })
+  if (error) throw error
+  if (!data) throw new Error('Could not rename that group chat')
+  return data
+}
+
 export async function setRemoteConversationArchived(
   conversationId: string,
   archived: boolean,

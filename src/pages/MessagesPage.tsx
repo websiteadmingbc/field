@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Archive, ArchiveRestore, MessageSquare, Plus, Users } from 'lucide-react'
+import { Archive, ArchiveRestore, MessageSquare, Pencil, Plus, Users } from 'lucide-react'
 import { MessageAlertsCard } from '../components/messages/MessageAlertsCard'
 import { MessageThread } from '../components/messages/MessageThread'
 import { OnlineDot } from '../components/OnlineDot'
@@ -32,6 +32,7 @@ export function MessagesPage() {
     openJobChat,
     openGroupChat,
     createGroupChat,
+    renameGroupChat,
     setArchived,
   } = useMessaging()
   const [params, setParams] = useSearchParams()
@@ -45,6 +46,9 @@ export function MessagesPage() {
   const [archiving, setArchiving] = useState(false)
   const [groupName, setGroupName] = useState('')
   const [groupMemberIds, setGroupMemberIds] = useState<string[]>([])
+  const [renaming, setRenaming] = useState(false)
+  const [renameValue, setRenameValue] = useState('')
+  const [renameSaving, setRenameSaving] = useState(false)
 
   const selectedId = params.get('c')
   const withUser = params.get('with')
@@ -115,6 +119,19 @@ export function MessagesPage() {
       currentUser?.id &&
       (selected.kind === 'job' || selected.createdBy === currentUser.id),
   )
+  const canRenameSelected = Boolean(
+    selected &&
+      currentUser?.id &&
+      selected.kind === 'group' &&
+      selected.createdBy === currentUser.id &&
+      selected.title.trim().toLowerCase() !== 'everyone',
+  )
+
+  useEffect(() => {
+    setRenaming(false)
+    setRenameValue('')
+    setRenameSaving(false)
+  }, [selectedId])
 
   function toggleGroupMember(userId: string) {
     setGroupMemberIds((current) =>
@@ -166,6 +183,25 @@ export function MessagesPage() {
       setOpenError(err instanceof Error ? err.message : 'Could not create that group chat')
     } finally {
       setOpening(false)
+    }
+  }
+
+  async function saveRename() {
+    if (!selected) return
+    const nextTitle = renameValue.trim()
+    if (!nextTitle) {
+      setOpenError('Name the group chat')
+      return
+    }
+    setRenameSaving(true)
+    setOpenError(null)
+    try {
+      await renameGroupChat(selected.id, nextTitle)
+      setRenaming(false)
+    } catch (err) {
+      setOpenError(err instanceof Error ? err.message : 'Could not rename that group chat')
+    } finally {
+      setRenameSaving(false)
     }
   }
 
@@ -438,21 +474,72 @@ export function MessagesPage() {
           )}
         >
           {selected && (
-            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-semibold text-ink">{selected.title}</p>
-                  <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
-                    {kindLabel(selected.kind)}
-                  </span>
-                </div>
+            <div className="flex shrink-0 flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 flex-1">
+                {renaming ? (
+                  <form
+                    className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      void saveRename()
+                    }}
+                  >
+                    <input
+                      value={renameValue}
+                      onChange={(event) => setRenameValue(event.target.value)}
+                      maxLength={80}
+                      autoFocus
+                      aria-label="Group name"
+                      className="w-full min-w-0 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-semibold text-ink outline-none focus:border-gold-line focus:ring-2 focus:ring-teal-soft sm:flex-1"
+                    />
+                    <div className="flex items-center gap-2">
+                      <Button type="submit" size="sm" disabled={renameSaving || !renameValue.trim()}>
+                        Save
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={renameSaving}
+                        onClick={() => {
+                          setRenaming(false)
+                          setRenameValue('')
+                          setOpenError(null)
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold text-ink">{selected.title}</p>
+                    {canRenameSelected && (
+                      <button
+                        type="button"
+                        aria-label="Rename group"
+                        className="rounded-md p-1 text-ink-muted hover:bg-surface hover:text-ink"
+                        onClick={() => {
+                          setRenameValue(selected.title)
+                          setRenaming(true)
+                          setOpenError(null)
+                        }}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    )}
+                    <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+                      {kindLabel(selected.kind)}
+                    </span>
+                  </div>
+                )}
                 <p className="text-xs text-ink-muted">{selected.audience}</p>
                 <p className="mt-1 text-[11px] text-ink-subtle">
                   {selected.kind === 'group' ? 'Created ' : 'Started '}
                   {formatDateTime(selected.createdAt)}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
                 {isOffice && selected.otherUserId && (
                   <OnlineDot online={isOnline(selected.otherUserId)} />
                 )}

@@ -272,6 +272,25 @@ export function appendDemoMessage(
   }
 }
 
+export function renameDemoGroupConversation(
+  snapshot: MessagingSnapshot,
+  conversationId: string,
+  userId: string,
+  title: string,
+): MessagingSnapshot {
+  const cleanTitle = title.trim()
+  return {
+    ...snapshot,
+    conversations: snapshot.conversations.map((conversation) => {
+      if (conversation.id !== conversationId) return conversation
+      if (conversation.kind !== 'group') return conversation
+      if ((conversation.title ?? '').trim().toLowerCase() === 'everyone') return conversation
+      if (conversation.createdBy && conversation.createdBy !== userId) return conversation
+      return { ...conversation, title: cleanTitle }
+    }),
+  }
+}
+
 export function setDemoArchived(
   snapshot: MessagingSnapshot,
   conversationId: string,

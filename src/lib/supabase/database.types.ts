@@ -920,6 +920,10 @@ export interface Database {
         Args: { p_conversation_id: string; p_archived: boolean }
         Returns: undefined
       }
+      rename_group_conversation: {
+        Args: { p_conversation_id: string; p_title: string }
+        Returns: string
+      }
       message_push_recipient_ids: {
         Args: { p_conversation_id: string; p_author_id: string }
         Returns: { user_id: string }[]

@@ -15,6 +15,7 @@ import {
   ensureJobConversation,
   loadDemoMessaging,
   markDemoRead,
+  renameDemoGroupConversation,
   resetDemoMessaging,
   saveDemoMessaging,
   setDemoArchived,
@@ -28,6 +29,7 @@ import {
   loadRemoteAttachmentsForMessage,
   loadRemoteMessaging,
   markRemoteRead,
+  renameRemoteGroupConversation,
   rowToAttachment,
   rowToMessage,
   sendRemoteMessage,
@@ -57,6 +59,7 @@ interface MessagingContextValue {
   openJobChat: (projectId: string) => Promise<string>
   openGroupChat: () => Promise<string>
   createGroupChat: (title: string, memberIds: string[]) => Promise<string>
+  renameGroupChat: (conversationId: string, title: string) => Promise<void>
   setArchived: (conversationId: string, archived: boolean) => Promise<void>
   sendMessage: (conversationId: string, body: string, files?: File[]) => Promise<void>
   markRead: (conversationId: string) => Promise<void>
@@ -396,6 +399,40 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
     [remote, refresh, snapshot, persistDemo, userId],
   )
 
+  const renameGroupChat = useCallback(
+    async (conversationId: string, title: string) => {
+      const cleanTitle = title.trim()
+      if (!cleanTitle) throw new Error('Name the group chat')
+      if (cleanTitle.length > 80) throw new Error('Group name is too long')
+      if (cleanTitle.toLowerCase() === 'everyone') throw new Error('Choose a different group name')
+      if (!userId) throw new Error('Sign in to rename a group chat')
+      const conversation = snapshot.conversations.find((item) => item.id === conversationId)
+      if (!conversation || conversation.kind !== 'group') {
+        throw new Error('Only group chats can be renamed')
+      }
+      if ((conversation.title ?? '').trim().toLowerCase() === 'everyone') {
+        throw new Error('The Everyone chat cannot be renamed')
+      }
+      if (conversation.createdBy && conversation.createdBy !== userId) {
+        throw new Error('Only the person who started this group can rename it')
+      }
+
+      if (remote) {
+        const nextTitle = await renameRemoteGroupConversation(conversationId, cleanTitle)
+        setSnapshot((prev) => ({
+          ...prev,
+          conversations: prev.conversations.map((item) =>
+            item.id === conversationId ? { ...item, title: nextTitle } : item,
+          ),
+        }))
+        return
+      }
+
+      persistDemo(renameDemoGroupConversation(snapshot, conversationId, userId, cleanTitle))
+    },
+    [userId, remote, snapshot, persistDemo],
+  )
+
   const setArchived = useCallback(
     async (conversationId: string, archived: boolean) => {
       if (!userId) throw new Error('Sign in to archive a conversation')
@@ -508,6 +545,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
       openJobChat,
       openGroupChat,
       createGroupChat,
+      renameGroupChat,
       setArchived,
       sendMessage,
       markRead,
@@ -523,6 +561,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
       openJobChat,
       openGroupChat,
       createGroupChat,
+      renameGroupChat,
       setArchived,
       sendMessage,
       markRead,
