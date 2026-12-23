@@ -116,6 +116,8 @@ export function AdminPersonnelDetailPage() {
 
   const [inviteRole, setInviteRole] = useState<AppRole>('tradesperson')
   const [inviting, setInviting] = useState(false)
+  const [signInUrl, setSignInUrl] = useState<string | null>(null)
+  const [creatingLink, setCreatingLink] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -208,28 +210,69 @@ export function AdminPersonnelDetailPage() {
     [person],
   )
 
-  async function onInvite(e: FormEvent) {
-    e.preventDefault()
+  async function onInvite(e?: FormEvent) {
+    e?.preventDefault()
     if (!person || !canEdit || !person.work_email) return
     setInviting(true)
     setError(null)
     setNotice(null)
+    setSignInUrl(null)
     try {
-      await invitePersonnelToApp({
+      const result = await invitePersonnelToApp({
         personnelId: person.id,
         email: person.work_email,
         full_name: displayName,
         title: person.job_title,
         phone: person.mobile_phone || person.work_phone,
-        app_role: inviteRole,
+        app_role: linked?.app_role ?? inviteRole,
         actorId: profile?.id,
       })
-      setNotice('Invite sent. App account will link when the profile is available.')
+      if (result.signInUrl) setSignInUrl(result.signInUrl)
+      if (result.signInUrl && !result.emailSent) {
+        setNotice(
+          result.warning ??
+            'Copy the sign-in link below and share it with this person.',
+        )
+      } else if (result.signInUrl) {
+        setNotice('Sign-in email sent. You can also copy the sign-in link below.')
+      } else {
+        setNotice(
+          person.linked_user_id
+            ? 'Sign-in email sent. They can use the code or link on any device.'
+            : 'Invite sent. App account will link when the profile is available.',
+        )
+      }
       await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invite failed')
     } finally {
       setInviting(false)
+    }
+  }
+
+  async function onCreateSignInLink() {
+    if (!person || !canEdit || !person.work_email) return
+    setCreatingLink(true)
+    setError(null)
+    setNotice(null)
+    try {
+      const result = await invitePersonnelToApp({
+        personnelId: person.id,
+        email: person.work_email,
+        full_name: displayName,
+        title: person.job_title,
+        phone: person.mobile_phone || person.work_phone,
+        app_role: linked?.app_role ?? inviteRole,
+        actorId: profile?.id,
+        linkOnly: true,
+      })
+      if (!result.signInUrl) throw new Error('Could not create a sign-in link')
+      setSignInUrl(result.signInUrl)
+      setNotice('Copy the sign-in link below and share it with this person.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create a sign-in link')
+    } finally {
+      setCreatingLink(false)
     }
   }
 
@@ -660,7 +703,10 @@ export function AdminPersonnelDetailPage() {
           inviteRole={inviteRole}
           setInviteRole={setInviteRole}
           inviting={inviting}
+          creatingLink={creatingLink}
+          signInUrl={signInUrl}
           onInvite={onInvite}
+          onCreateSignInLink={() => void onCreateSignInLink()}
           onRefresh={() => void load()}
           onError={setError}
         />
@@ -1548,7 +1594,10 @@ function AccessSection({
   inviteRole,
   setInviteRole,
   inviting,
+  creatingLink,
+  signInUrl,
   onInvite,
+  onCreateSignInLink,
   onRefresh,
   onError,
 }: {
@@ -1558,7 +1607,10 @@ function AccessSection({
   inviteRole: AppRole
   setInviteRole: (r: AppRole) => void
   inviting: boolean
-  onInvite: (e: FormEvent) => void
+  creatingLink: boolean
+  signInUrl: string | null
+  onInvite: (e?: FormEvent) => void
+  onCreateSignInLink: () => void
   onRefresh: () => void
   onError: (msg: string) => void
 }) {
@@ -1582,6 +1634,24 @@ function AccessSection({
               ['Access status', linked.active ? 'Active' : 'Inactive'],
             ]}
           />
+          {canEdit && person.work_email && (
+            <div className="max-w-xl space-y-3">
+              <p className="text-sm text-ink-muted">
+                Already invited. Create a sign-in link to copy and share, or send another sign-in
+                email.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" disabled={creatingLink} onClick={onCreateSignInLink}>
+                  {creatingLink ? 'Creating…' : 'Create sign-in link'}
+                </Button>
+                <Button type="button" variant="outline" disabled={inviting} onClick={() => void onInvite()}>
+                  <UserPlus className="h-4 w-4" />
+                  {inviting ? 'Sending…' : 'Send sign-in email'}
+                </Button>
+              </div>
+            </div>
+          )}
+          {signInUrl && <SignInLinkBox url={signInUrl} />}
           {canEdit && (
             <label className="block max-w-sm text-sm font-semibold">
               Change app role
@@ -1630,6 +1700,7 @@ function AccessSection({
                 <UserPlus className="h-4 w-4" />
                 {inviting ? 'Sending…' : 'Send invite & link'}
               </Button>
+              {signInUrl && <SignInLinkBox url={signInUrl} />}
             </form>
           ) : canEdit ? (
             <p className="text-sm text-ink-muted">
@@ -1639,6 +1710,37 @@ function AccessSection({
         </div>
       )}
     </Card>
+  )
+}
+
+function SignInLinkBox({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false)
+
+  return (
+    <div className="space-y-2 rounded-md border border-border bg-surface p-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+        Sign-in link
+      </p>
+      <input
+        readOnly
+        value={url}
+        onFocus={(event) => event.currentTarget.select()}
+        className="w-full rounded-md border border-border bg-surface-raised px-3 py-2 text-xs text-ink"
+      />
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          void navigator.clipboard.writeText(url).then(() => {
+            setCopied(true)
+            window.setTimeout(() => setCopied(false), 2000)
+          })
+        }}
+      >
+        {copied ? 'Copied' : 'Copy link'}
+      </Button>
+    </div>
   )
 }
 

@@ -43,10 +43,12 @@ const SECTIONS: HelpSection[] = [
     body: [
       'Britton Field is the crew companion for Great Britton Construction. Field roles use Today, Jobs, Daily Log, and Photos. Office roles also get Dashboard and (when permitted) Operations.',
       'Use the left sidebar on desktop, or the bottom bar / menu on mobile. Your name and role appear at the bottom of the sidebar.',
+      'On iPhone, add Britton Field to the Home Screen so it opens like an app. Message alerts need that Home Screen icon.',
     ],
     tips: [
       'Office users see Dashboard as home; crew see Today.',
       'Operations appears only for Owner/Admin, General Manager, and Operations Manager.',
+      'In Safari, tap Share, then Add to Home Screen. Open Britton Field from the new icon, not from the Safari tab.',
     ],
   },
   {
@@ -147,13 +149,15 @@ const SECTIONS: HelpSection[] = [
       'Open Messages from the sidebar, or tap Message on a Team card.',
       'Use New to start a named group chat, message one person, or open a job crew chat.',
       'Group chats sit above Team members. Direct messages stay between the two of you. Job chat is only for people who can open that job.',
-      'Only the person who started a conversation can archive it. Open Archived to find those threads, then restore them or wait for a new message.',
+      'Only the person who started a direct or group conversation can archive it. Anyone who can open a job can archive that job chat from Messages. Open Archived to find those threads, then restore them or wait for a new message.',
       'Unread counts appear on Messages until you open the thread.',
+      'On iPhone, add Britton Field to the Home Screen, open it from that icon, then tap Enable alerts on Messages. After that, a new message can show an iPhone notification.',
     ],
     tips: [
       'The line under each conversation says who can see it.',
       'Job chat is for the people on that job, not customer texts or emails.',
       'Office roles can see who currently has the app open. Crew do not see online status.',
+      'iPhone message alerts work from the Home Screen app. A Safari tab cannot receive them.',
     ],
     related: [
       { label: 'Messages', to: '/messages' },
@@ -229,13 +233,14 @@ const SECTIONS: HelpSection[] = [
       'Go to the App access tab.',
       'Confirm they have a work email on the record.',
       'Choose the App role (permissions for what they can see and do).',
-      'Send invite & link. They receive an email and can sign in with a one-time code.',
+      'Send invite & link. They receive an email and can sign in with a one-time code. If they were already invited, use Send sign-in email on App access.',
       'After they sign in, assign them to jobs so crew-scoped roles see the right work.',
     ],
     tips: [
       'Owner/Admin, General Manager, and Operations Manager can invite and change roles.',
       'Job title on the profile is display-only; App role controls permissions.',
       'If invite fails, the invite-user Edge Function may need to be deployed (see project README).',
+      'If email is rate limited, App access can create a one-time sign-in link to share instead.',
     ],
     related: [{ label: 'Personnel', to: '/admin/people' }],
   },

@@ -32,6 +32,9 @@ export function LoginPage() {
     setSending(false)
     if (result.error) {
       setError(result.error)
+      if (/already have a code/i.test(result.error)) {
+        setSent(true)
+      }
       return
     }
     setSent(true)
@@ -192,6 +195,18 @@ export function LoginPage() {
                 <Button type="submit" className="w-full" disabled={sending || !email.trim()}>
                   {sending ? 'Sending code…' : 'Email me a code'}
                 </Button>
+                <button
+                  type="button"
+                  className="w-full text-xs uppercase tracking-wider text-ink-subtle hover:text-ink-muted"
+                  disabled={!email.trim()}
+                  onClick={() => {
+                    setError(null)
+                    setSent(true)
+                    setCode('')
+                  }}
+                >
+                  I already have a code
+                </button>
               </form>
             )}
           </div>

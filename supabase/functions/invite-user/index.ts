@@ -1,6 +1,6 @@
 // Supabase Edge Function: invite a user and set their profile.
 // Deploy: npx supabase functions deploy invite-user --remote=znkucrtehtyoatxfnozw
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
+import { createClient, type SupabaseClient, type User } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -53,6 +53,7 @@ Deno.serve(async (req) => {
     const email = String(body.email || '')
       .trim()
       .toLowerCase()
+    const linkOnly = Boolean(body.linkOnly)
     const full_name = String(body.full_name || '').trim()
     const title = String(body.title || '').trim()
     const phone = String(body.phone || '').trim()
@@ -92,50 +93,172 @@ Deno.serve(async (req) => {
       return json({ error: 'SITE_URL is not configured for invite redirects' }, 500)
     }
 
-    const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-      data: { full_name, app_role },
-      redirectTo: `${siteUrl}/auth/callback`,
-    })
+    const redirectTo = `${siteUrl}/auth/callback`
+    const existing = await findAuthUserByEmail(admin, email)
 
-    if (inviteError) {
-      // Fall back to create if already partially provisioned
-      if (/already|registered|exists/i.test(inviteError.message)) {
-        const { data: listed } = await admin.auth.admin.listUsers({ perPage: 200 })
-        const existing = listed?.users?.find((u) => u.email?.toLowerCase() === email)
-        if (!existing) return json({ error: inviteError.message }, 400)
-        await admin.from('profiles').upsert({
-          id: existing.id,
-          email,
-          full_name,
-          title: title || null,
-          phone: phone || null,
-          app_role,
-          active: true,
-        })
-        return json({ ok: true, id: existing.id, existed: true })
+    if (!existing) {
+      const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+        data: { full_name, app_role },
+        redirectTo,
+      })
+
+      if (inviteError) {
+        if (isRateLimit(inviteError.message)) {
+          const fallback = await createFallbackSignIn(admin, email, redirectTo, siteUrl, 'invite')
+          if (!fallback.userId) return json({ error: inviteError.message }, 400)
+          await upsertProfile(admin, {
+            id: fallback.userId,
+            email,
+            full_name,
+            title,
+            phone,
+            app_role,
+          })
+          return json({
+            ok: true,
+            id: fallback.userId,
+            emailSent: false,
+            signInUrl: fallback.signInUrl,
+            existed: false,
+          })
+        }
+        return json({ error: inviteError.message }, 400)
       }
-      return json({ error: inviteError.message }, 400)
+
+      const userId = invited.user?.id
+      if (!userId) return json({ error: 'Invite created but no user id returned' }, 500)
+
+      await upsertProfile(admin, { id: userId, email, full_name, title, phone, app_role })
+      return json({ ok: true, id: userId, emailSent: true, existed: false })
     }
 
-    const userId = invited.user?.id
-    if (!userId) return json({ error: 'Invite created but no user id returned' }, 500)
-
-    const { error: upsertError } = await admin.from('profiles').upsert({
-      id: userId,
+    await upsertProfile(admin, {
+      id: existing.id,
       email,
       full_name,
-      title: title || null,
-      phone: phone || null,
+      title,
+      phone,
       app_role,
-      active: true,
     })
-    if (upsertError) return json({ error: upsertError.message }, 400)
 
-    return json({ ok: true, id: userId })
+    const fallback = await createFallbackSignIn(admin, email, redirectTo, siteUrl, 'magiclink')
+
+    if (linkOnly) {
+      if (!fallback.signInUrl) {
+        return json({ error: 'Could not create a sign-in link' }, 400)
+      }
+      return json({
+        ok: true,
+        id: existing.id,
+        emailSent: false,
+        signInUrl: fallback.signInUrl,
+        existed: true,
+      })
+    }
+
+    const mailer = createClient(supabaseUrl, anonKey)
+    const { error: otpError } = await mailer.auth.signInWithOtp({
+      email,
+      options: {
+        emailRedirectTo: redirectTo,
+        shouldCreateUser: false,
+      },
+    })
+
+    if (!otpError) {
+      return json({
+        ok: true,
+        id: existing.id,
+        emailSent: true,
+        signInUrl: fallback.signInUrl,
+        existed: true,
+      })
+    }
+
+    if (!fallback.signInUrl) {
+      return json({ error: otpError.message }, 400)
+    }
+
+    return json({
+      ok: true,
+      id: existing.id,
+      emailSent: false,
+      signInUrl: fallback.signInUrl,
+      existed: true,
+      warning: isRateLimit(otpError.message)
+        ? 'Sign-in email could not be sent because the email limit was reached. Copy the sign-in link below and share it instead.'
+        : otpError.message,
+    })
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500)
   }
 })
+
+async function findAuthUserByEmail(admin: SupabaseClient, email: string): Promise<User | null> {
+  const { data: profile } = await admin.from('profiles').select('id').eq('email', email).maybeSingle()
+  if (profile?.id) {
+    const { data } = await admin.auth.admin.getUserById(profile.id)
+    if (data.user) return data.user
+  }
+
+  for (let page = 1; page <= 10; page += 1) {
+    const { data } = await admin.auth.admin.listUsers({ page, perPage: 200 })
+    const match = data.users.find((user) => user.email?.toLowerCase() === email)
+    if (match) return match
+    if (data.users.length < 200) break
+  }
+  return null
+}
+
+async function upsertProfile(
+  admin: SupabaseClient,
+  input: {
+    id: string
+    email: string
+    full_name: string
+    title: string
+    phone: string
+    app_role: string
+  },
+) {
+  const { error } = await admin.from('profiles').upsert({
+    id: input.id,
+    email: input.email,
+    full_name: input.full_name,
+    title: input.title || null,
+    phone: input.phone || null,
+    app_role: input.app_role,
+    active: true,
+  })
+  if (error) throw new Error(error.message)
+}
+
+async function createFallbackSignIn(
+  admin: SupabaseClient,
+  email: string,
+  redirectTo: string,
+  siteUrl: string,
+  type: 'invite' | 'magiclink',
+): Promise<{ userId: string | null; signInUrl: string | null }> {
+  const { data, error } = await admin.auth.admin.generateLink({
+    type,
+    email,
+    options: { redirectTo },
+  })
+  if (error || !data.properties?.hashed_token) {
+    return { userId: data.user?.id ?? null, signInUrl: null }
+  }
+
+  const verifyType = data.properties.verification_type || type
+  return {
+    userId: data.user?.id ?? null,
+    signInUrl: `${siteUrl}/auth/callback?token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=${encodeURIComponent(verifyType)}`,
+  }
+}
+
+function isRateLimit(message: string): boolean {
+  return /rate limit|over_email_send_rate_limit|429/i.test(message)
+}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

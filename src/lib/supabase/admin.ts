@@ -1,3 +1,4 @@
+import { FunctionsHttpError } from '@supabase/supabase-js'
 import type { AppRole, Profile } from '../../types/auth'
 import type { JobStatus, JobType } from '../../types'
 import { getSupabase } from './client'
@@ -327,7 +328,8 @@ export async function inviteUser(input: {
   phone: string
   app_role: AppRole
   personnelId?: string
-}): Promise<{ userId?: string }> {
+  linkOnly?: boolean
+}): Promise<{ userId?: string; emailSent?: boolean; signInUrl?: string; warning?: string }> {
   const supabase = getSupabase()
   if (!supabase) throw new Error('Supabase not configured')
 
@@ -337,13 +339,30 @@ export async function inviteUser(input: {
   })
 
   if (error) {
-    throw new Error(error.message || 'Invite failed. Deploy the invite-user Edge Function.')
+    let message = error.message || 'Invite failed. Deploy the invite-user Edge Function.'
+    if (error instanceof FunctionsHttpError) {
+      const text = await error.context.text()
+      try {
+        const parsed = JSON.parse(text) as { error?: string | { message?: string }; message?: string }
+        const bodyError = parsed.error
+        message =
+          (typeof bodyError === 'object' ? bodyError?.message : bodyError) ??
+          parsed.message ??
+          text
+      } catch {
+        message = text || message
+      }
+    }
+    throw new Error(message)
   }
   if (data?.error) {
     throw new Error(typeof data.error === 'string' ? data.error : 'Invite failed')
   }
 
   const userId = typeof data?.id === 'string' ? data.id : undefined
+  const signInUrl = typeof data?.signInUrl === 'string' ? data.signInUrl : undefined
+  const warning = typeof data?.warning === 'string' ? data.warning : undefined
+  const emailSent = data?.emailSent !== false
 
   if (personnelId && userId) {
     const { error: linkError } = await supabase
@@ -353,5 +372,5 @@ export async function inviteUser(input: {
     if (linkError) throw linkError
   }
 
-  return { userId }
+  return { userId, emailSent, signInUrl, warning }
 }

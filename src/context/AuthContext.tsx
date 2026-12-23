@@ -9,6 +9,7 @@ import {
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { getAuthCallbackUrl } from '../lib/appUrl'
+import { disableMessagePush, syncMessagePush } from '../lib/push'
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase/client'
 import type { Profile } from '../types/auth'
 import { isOfficeRole } from '../types/auth'
@@ -73,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(initial)
       if (initial?.user) {
         setProfile(await fetchProfile(initial.user.id))
+        void syncMessagePush()
       }
       setReady(true)
     })()
@@ -85,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void fetchProfile(nextSession.user.id).then((p) => {
           if (!cancelled) setProfile(p)
         })
+        void syncMessagePush()
       } else {
         setProfile(null)
       }
@@ -119,6 +122,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           'This email is not invited. Ask an Owner/Admin, General Manager, or Operations Manager to send an invite from Operations.',
       }
     }
+    if (/rate limit|over_email_send_rate_limit/i.test(message)) {
+      return {
+        error:
+          'A sign-in email could not be sent right now. If you already have a code, enter it below. Otherwise ask Operations to send a sign-in link.',
+      }
+    }
     return { error: message }
   }, [])
 
@@ -137,6 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     const supabase = getSupabase()
     if (!supabase) return
+    await disableMessagePush().catch(() => undefined)
     await supabase.auth.signOut()
     setProfile(null)
     setSession(null)

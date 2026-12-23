@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Archive, ArchiveRestore, MessageSquare, Plus, Users } from 'lucide-react'
+import { MessageAlertsCard } from '../components/messages/MessageAlertsCard'
 import { MessageThread } from '../components/messages/MessageThread'
 import { OnlineDot } from '../components/OnlineDot'
 import { Button } from '../components/ui/Button'
@@ -110,7 +111,9 @@ export function MessagesPage() {
   const selected = conversations.find((conversation) => conversation.id === selectedId) ?? null
   const archivedCount = conversations.filter((conversation) => conversation.archived).length
   const canArchiveSelected = Boolean(
-    selected && currentUser?.id && selected.createdBy === currentUser.id,
+    selected &&
+      currentUser?.id &&
+      (selected.kind === 'job' || selected.createdBy === currentUser.id),
   )
 
   function toggleGroupMember(userId: string) {
@@ -210,6 +213,8 @@ export function MessagesPage() {
       {(error || openError) && (
         <Card className="shrink-0 p-4 text-sm text-ink-muted">{error ?? openError}</Card>
       )}
+
+      {!selectedId && !composing && <MessageAlertsCard />}
 
       {composing && (
         <Card className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5 animate-fade-up">
@@ -373,7 +378,7 @@ export function MessagesPage() {
                 title={showArchived ? 'No archived conversations' : 'No conversations yet'}
                 description={
                   showArchived
-                    ? 'Archived threads stay here until the person who started them restores them, or a new message arrives.'
+                    ? 'Archived threads stay here until they are restored, or a new message arrives.'
                     : 'Start a group chat, message one person, or open a job chat.'
                 }
               />

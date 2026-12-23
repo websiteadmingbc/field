@@ -261,7 +261,13 @@ export function setDemoArchived(
     ...snapshot,
     conversations: snapshot.conversations.map((conversation) => {
       if (conversation.id !== conversationId) return conversation
-      if (conversation.createdBy && conversation.createdBy !== userId) return conversation
+      if (
+        conversation.kind !== 'job' &&
+        conversation.createdBy &&
+        conversation.createdBy !== userId
+      ) {
+        return conversation
+      }
       return {
         ...conversation,
         archivedAt: archived ? new Date().toISOString() : null,

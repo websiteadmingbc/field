@@ -818,6 +818,40 @@ export interface Database {
         }
         Update: Partial<Database['public']['Tables']['conversation_archives']['Insert']>
       }
+      push_subscriptions: {
+        Row: {
+          id: string
+          user_id: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          user_agent: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          user_agent?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['push_subscriptions']['Insert']>
+      }
+      message_push_deliveries: {
+        Row: {
+          message_id: string
+          created_at: string
+        }
+        Insert: {
+          message_id: string
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['message_push_deliveries']['Insert']>
+      }
       personnel_activity_log: {
         Row: {
           id: string
@@ -862,6 +896,10 @@ export interface Database {
       set_conversation_archived: {
         Args: { p_conversation_id: string; p_archived: boolean }
         Returns: undefined
+      }
+      message_push_recipient_ids: {
+        Args: { p_conversation_id: string; p_author_id: string }
+        Returns: { user_id: string }[]
       }
     }
     Enums: {

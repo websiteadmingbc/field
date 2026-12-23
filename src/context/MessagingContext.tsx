@@ -360,7 +360,12 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
     async (conversationId: string, archived: boolean) => {
       if (!userId) throw new Error('Sign in to archive a conversation')
       const conversation = snapshot.conversations.find((item) => item.id === conversationId)
-      if (conversation?.createdBy && conversation.createdBy !== userId) {
+      if (
+        conversation &&
+        conversation.kind !== 'job' &&
+        conversation.createdBy &&
+        conversation.createdBy !== userId
+      ) {
         throw new Error('Only the person who started this conversation can archive it')
       }
       if (remote) {

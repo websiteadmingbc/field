@@ -39,6 +39,8 @@ Admins use **Admin** in the app (`/admin/projects`, `/admin/people`) to manage p
 
 Invite emails need the Edge Function deployed, plus `SITE_URL` on the function. The function refuses to send an invite if `SITE_URL` is missing.
 
+Supabase’s built-in mailer allows only **2 auth emails per hour** for the whole project. Invites and sign-in codes share that cap. For crew sign-in, set **Authentication → SMTP** to a custom provider, then raise **Authentication → Rate Limits → Emails sent**. Until then, Operations can use **Send sign-in email** on a person’s App access tab; if mail is blocked, the page shows a one-time sign-in link.
+
 ```bash
 npx supabase login
 npx supabase secrets set SITE_URL=https://field.greatbrittongc.com --remote=znkucrtehtyoatxfnozw
@@ -46,6 +48,19 @@ npx supabase functions deploy invite-user --remote=znkucrtehtyoatxfnozw
 ```
 
 Also paste `supabase/email-template-invite.html` into **Authentication → Email Templates → Invite user**, and keep **Site URL** on the production origin. If Site URL is still `http://localhost:3000`, invite links fall back there whenever the redirect URL is missing or not allow-listed.
+
+### Home Screen install and message alerts
+
+iPhone notifications work after the crew member adds Britton Field to the Home Screen, opens that icon, and taps **Enable alerts** on Messages.
+
+Apply `supabase/migrations/20261223110000_message_push.sql`, then set VAPID keys and deploy the push function. Keep the private key and webhook secret out of git.
+
+```bash
+npx supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=https://field.greatbrittongc.com MESSAGE_PUSH_SECRET=... --remote=znkucrtehtyoatxfnozw --yes
+npx supabase functions deploy message-push --remote=znkucrtehtyoatxfnozw --no-verify-jwt --yes
+```
+
+Store the same webhook secret in Vault as `message_push_webhook` so a saved message can call the function.
 
 ### Estimates & invoices (Operations)
 

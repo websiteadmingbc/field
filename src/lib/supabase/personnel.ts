@@ -484,7 +484,8 @@ export async function invitePersonnelToApp(input: {
   phone: string
   app_role: AppRole
   actorId?: string | null
-}): Promise<void> {
+  linkOnly?: boolean
+}): Promise<{ emailSent: boolean; signInUrl?: string; warning?: string }> {
   const result = await inviteUser({
     email: input.email,
     full_name: input.full_name,
@@ -492,6 +493,7 @@ export async function invitePersonnelToApp(input: {
     phone: input.phone,
     app_role: input.app_role,
     personnelId: input.personnelId,
+    linkOnly: input.linkOnly,
   })
 
   if (result.userId) {
@@ -502,12 +504,22 @@ export async function invitePersonnelToApp(input: {
       entity_type: 'personnel',
       entity_id: input.personnelId,
     })
-    return
+    return {
+      emailSent: result.emailSent !== false,
+      signInUrl: result.signInUrl,
+      warning: result.warning,
+    }
   }
 
   // Fallback: resolve by email if edge function did not return id
   const supabase = getSupabase()
-  if (!supabase) return
+  if (!supabase) {
+    return {
+      emailSent: result.emailSent !== false,
+      signInUrl: result.signInUrl,
+      warning: result.warning,
+    }
+  }
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -517,6 +529,12 @@ export async function invitePersonnelToApp(input: {
 
   if (profile?.id) {
     await linkPersonnelUser(input.personnelId, profile.id, input.actorId)
+  }
+
+  return {
+    emailSent: result.emailSent !== false,
+    signInUrl: result.signInUrl,
+    warning: result.warning,
   }
 }
 

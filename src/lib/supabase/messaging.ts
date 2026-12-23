@@ -6,6 +6,7 @@ import type {
   ConversationRead,
   MessagingSnapshot,
 } from '../../types'
+import { notifyMessagePush } from '../push'
 import { getSupabase } from './client'
 
 function requireSupabase() {
@@ -186,6 +187,7 @@ export async function sendRemoteMessage(input: {
     .select('*')
     .single()
   if (error) throw error
+  void notifyMessagePush(data.id)
   return rowToMessage(data)
 }
 
