@@ -116,6 +116,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!error) return { error: null }
 
     const message = error.message ?? ''
+    if (/signups?\s+not\s+allowed\s+for\s+this\s+instance|signup_disabled/i.test(message)) {
+      return {
+        error:
+          'This invite is not finished yet. Ask Operations to open System Access and tap Reset invite.',
+      }
+    }
     if (/signups?\s+not\s+allowed|user\s+not\s+found|unable to (find|create)|not registered/i.test(message)) {
       return {
         error:

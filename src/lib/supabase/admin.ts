@@ -329,6 +329,7 @@ export async function inviteUser(input: {
   app_role: AppRole
   personnelId?: string
   linkOnly?: boolean
+  resetInvite?: boolean
 }): Promise<{ userId?: string; emailSent?: boolean; signInUrl?: string; warning?: string }> {
   const supabase = getSupabase()
   if (!supabase) throw new Error('Supabase not configured')

@@ -485,6 +485,7 @@ export async function invitePersonnelToApp(input: {
   app_role: AppRole
   actorId?: string | null
   linkOnly?: boolean
+  resetInvite?: boolean
 }): Promise<{ emailSent: boolean; signInUrl?: string; warning?: string }> {
   const result = await inviteUser({
     email: input.email,
@@ -494,6 +495,7 @@ export async function invitePersonnelToApp(input: {
     app_role: input.app_role,
     personnelId: input.personnelId,
     linkOnly: input.linkOnly,
+    resetInvite: input.resetInvite,
   })
 
   if (result.userId) {

@@ -141,6 +141,17 @@ Deno.serve(async (req) => {
       app_role,
     })
 
+    // Invited users stay unconfirmed until first sign-in. With public signup off,
+    // OTP then fails as if the email was never invited. Confirm on reset/resend.
+    if (!existing.email_confirmed_at) {
+      const { error: confirmError } = await admin.auth.admin.updateUserById(existing.id, {
+        email_confirm: true,
+      })
+      if (confirmError) {
+        return json({ error: confirmError.message }, 400)
+      }
+    }
+
     const fallback = await createFallbackSignIn(admin, email, redirectTo, siteUrl, 'magiclink')
 
     if (linkOnly) {
@@ -153,6 +164,7 @@ Deno.serve(async (req) => {
         emailSent: false,
         signInUrl: fallback.signInUrl,
         existed: true,
+        confirmed: true,
       })
     }
 

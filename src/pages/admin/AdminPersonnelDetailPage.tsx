@@ -118,6 +118,7 @@ export function AdminPersonnelDetailPage() {
   const [inviting, setInviting] = useState(false)
   const [signInUrl, setSignInUrl] = useState<string | null>(null)
   const [creatingLink, setCreatingLink] = useState(false)
+  const [resettingInvite, setResettingInvite] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -273,6 +274,34 @@ export function AdminPersonnelDetailPage() {
       setError(err instanceof Error ? err.message : 'Could not create a sign-in link')
     } finally {
       setCreatingLink(false)
+    }
+  }
+
+  async function onResetInvite() {
+    if (!person || !canEdit || !person.work_email) return
+    setResettingInvite(true)
+    setError(null)
+    setNotice(null)
+    try {
+      const result = await invitePersonnelToApp({
+        personnelId: person.id,
+        email: person.work_email,
+        full_name: displayName,
+        title: person.job_title,
+        phone: person.mobile_phone || person.work_phone,
+        app_role: linked?.app_role ?? inviteRole,
+        actorId: profile?.id,
+        resetInvite: true,
+      })
+      if (!result.signInUrl) throw new Error('Could not reset this invite')
+      setSignInUrl(result.signInUrl)
+      setNotice(
+        'Invite reset. Copy the sign-in link below and share it. They can also request a code after this.',
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not reset this invite')
+    } finally {
+      setResettingInvite(false)
     }
   }
 
@@ -704,9 +733,11 @@ export function AdminPersonnelDetailPage() {
           setInviteRole={setInviteRole}
           inviting={inviting}
           creatingLink={creatingLink}
+          resettingInvite={resettingInvite}
           signInUrl={signInUrl}
           onInvite={onInvite}
           onCreateSignInLink={() => void onCreateSignInLink()}
+          onResetInvite={() => void onResetInvite()}
           onRefresh={() => void load()}
           onError={setError}
         />
@@ -1595,9 +1626,11 @@ function AccessSection({
   setInviteRole,
   inviting,
   creatingLink,
+  resettingInvite,
   signInUrl,
   onInvite,
   onCreateSignInLink,
+  onResetInvite,
   onRefresh,
   onError,
 }: {
@@ -1608,9 +1641,11 @@ function AccessSection({
   setInviteRole: (r: AppRole) => void
   inviting: boolean
   creatingLink: boolean
+  resettingInvite: boolean
   signInUrl: string | null
   onInvite: (e?: FormEvent) => void
   onCreateSignInLink: () => void
+  onResetInvite: () => void
   onRefresh: () => void
   onError: (msg: string) => void
 }) {
@@ -1637,11 +1672,19 @@ function AccessSection({
           {canEdit && person.work_email && (
             <div className="max-w-xl space-y-3">
               <p className="text-sm text-ink-muted">
-                Already invited. Create a sign-in link to copy and share, or send another sign-in
-                email.
+                Already invited. If login says the email is not invited, reset the invite. You can
+                also create a sign-in link or send another sign-in email.
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button type="button" disabled={creatingLink} onClick={onCreateSignInLink}>
+                <Button type="button" disabled={resettingInvite} onClick={onResetInvite}>
+                  {resettingInvite ? 'Resetting…' : 'Reset invite'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={creatingLink}
+                  onClick={onCreateSignInLink}
+                >
                   {creatingLink ? 'Creating…' : 'Create sign-in link'}
                 </Button>
                 <Button type="button" variant="outline" disabled={inviting} onClick={() => void onInvite()}>
