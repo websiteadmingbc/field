@@ -19,7 +19,7 @@ export function MessageThread({
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const messages = conversationId ? messagesFor(conversationId) : []
 
   useEffect(() => {
@@ -28,7 +28,9 @@ export function MessageThread({
   }, [conversationId, messages.length, markRead])
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: 'end' })
+    const list = listRef.current
+    if (!list) return
+    list.scrollTop = list.scrollHeight
   }, [messages.length, conversationId])
 
   async function handleSubmit(event: FormEvent) {
@@ -55,8 +57,8 @@ export function MessageThread({
   }
 
   return (
-    <div className={cn('flex min-h-0 flex-col', compact ? 'h-[28rem]' : 'h-full')}>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+    <div className={cn('flex min-h-0 flex-col', compact ? 'h-[28rem]' : 'h-full min-h-0 flex-1')}>
+      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {messages.length === 0 ? (
           <p className="py-8 text-center text-sm text-ink-muted">{emptyLabel}</p>
         ) : (
@@ -90,21 +92,35 @@ export function MessageThread({
             )
           })
         )}
-        <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={(event) => void handleSubmit(event)} className="shrink-0 border-t border-border p-3">
+      <form
+        onSubmit={(event) => void handleSubmit(event)}
+        className="sticky bottom-0 z-10 shrink-0 border-t border-border bg-surface-raised p-3"
+      >
         {error && <p className="mb-2 text-sm text-rose">{error}</p>}
-        <div className="flex items-end gap-2">
+        <div className="flex items-center gap-2">
           <textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            rows={compact ? 2 : 3}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault()
+                event.currentTarget.form?.requestSubmit()
+              }
+            }}
+            rows={1}
             maxLength={4000}
             placeholder="Write a message…"
-            className="min-h-11 min-w-0 flex-1 resize-none rounded-md border border-border bg-surface-raised px-3 py-2 text-sm text-ink outline-none focus:border-gold-line focus:ring-2 focus:ring-teal-soft"
+            className="min-h-11 min-w-0 flex-1 resize-none rounded-md border border-border bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-gold-line focus:ring-2 focus:ring-teal-soft"
           />
-          <Button type="submit" size="sm" className="shrink-0" disabled={!draft.trim() || sending}>
+          <Button
+            type="submit"
+            size="md"
+            className="h-11 shrink-0 px-4"
+            disabled={!draft.trim() || sending}
+            aria-label="Send message"
+          >
             <Send className="h-4 w-4" />
             Send
           </Button>

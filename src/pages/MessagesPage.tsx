@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { MessageSquare, Plus } from 'lucide-react'
+import { Archive, ArchiveRestore, MessageSquare, Plus, Users } from 'lucide-react'
 import { MessageThread } from '../components/messages/MessageThread'
 import { OnlineDot } from '../components/OnlineDot'
 import { Button } from '../components/ui/Button'
@@ -9,9 +9,15 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { SearchInput } from '../components/ui/SearchInput'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
-import { useMessaging } from '../context/MessagingContext'
+import { useMessaging, type ConversationSummary } from '../context/MessagingContext'
 import { usePresence } from '../context/PresenceContext'
 import { cn, formatRelative } from '../lib/utils'
+
+function kindLabel(kind: ConversationSummary['kind']): string {
+  if (kind === 'group') return 'Everyone'
+  if (kind === 'job') return 'Job'
+  return 'Direct'
+}
 
 export function MessagesPage() {
   const { data, currentUser } = useApp()
@@ -23,6 +29,8 @@ export function MessagesPage() {
     conversations,
     openDirect,
     openJobChat,
+    openGroupChat,
+    setArchived,
   } = useMessaging()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
@@ -31,17 +39,38 @@ export function MessagesPage() {
   const [peopleQuery, setPeopleQuery] = useState('')
   const [opening, setOpening] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
+  const [showArchived, setShowArchived] = useState(false)
+  const [archiving, setArchiving] = useState(false)
+  const ensuredGroup = useRef(false)
+
+  useEffect(() => {
+    if (!ready || ensuredGroup.current) return
+    if (conversations.some((conversation) => conversation.kind === 'group')) {
+      ensuredGroup.current = true
+      return
+    }
+    ensuredGroup.current = true
+    void openGroupChat().catch((err: unknown) => {
+      ensuredGroup.current = false
+      setOpenError(err instanceof Error ? err.message : 'Could not open the crew chat')
+    })
+  }, [ready, conversations, openGroupChat])
 
   const selectedId = params.get('c')
   const withUser = params.get('with')
   const withJob = params.get('job')
+  const withGroup = params.get('group')
 
   useEffect(() => {
-    if (!withUser && !withJob) return
+    if (!withUser && !withJob && !withGroup) return
     let cancelled = false
     setOpening(true)
     setOpenError(null)
-    const run = withUser ? openDirect(withUser) : openJobChat(withJob!)
+    const run = withUser
+      ? openDirect(withUser)
+      : withJob
+        ? openJobChat(withJob)
+        : openGroupChat()
     void run
       .then((id) => {
         if (cancelled) return
@@ -60,17 +89,18 @@ export function MessagesPage() {
     }
     // Open from Team / job links once; conversation helpers change as the inbox reloads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [withUser, withJob])
+  }, [withUser, withJob, withGroup])
 
-  const filtered = useMemo(() => {
+  const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return conversations
-    return conversations.filter((conversation) =>
-      `${conversation.title} ${conversation.subtitle} ${conversation.lastMessage?.body ?? ''}`
+    return conversations.filter((conversation) => {
+      if (showArchived ? !conversation.archived : conversation.archived) return false
+      if (!q) return true
+      return `${conversation.title} ${conversation.subtitle} ${conversation.audience} ${conversation.lastMessage?.body ?? ''}`
         .toLowerCase()
-        .includes(q),
-    )
-  }, [conversations, query])
+        .includes(q)
+    })
+  }, [conversations, query, showArchived])
 
   const people = useMemo(() => {
     const q = peopleQuery.trim().toLowerCase()
@@ -89,6 +119,8 @@ export function MessagesPage() {
   )
 
   const selected = conversations.find((conversation) => conversation.id === selectedId) ?? null
+  const archivedCount = conversations.filter((conversation) => conversation.archived).length
+  const crewCount = data.contacts.filter((contact) => contact.isCrew).length
 
   async function startDirect(userId: string) {
     setOpening(true)
@@ -96,6 +128,7 @@ export function MessagesPage() {
     try {
       const id = await openDirect(userId)
       setComposing(false)
+      setShowArchived(false)
       setParams({ c: id })
     } catch (err) {
       setOpenError(err instanceof Error ? err.message : 'Could not start that conversation')
@@ -110,6 +143,7 @@ export function MessagesPage() {
     try {
       const id = await openJobChat(jobId)
       setComposing(false)
+      setShowArchived(false)
       setParams({ c: id })
     } catch (err) {
       setOpenError(err instanceof Error ? err.message : 'Could not open that job chat')
@@ -118,13 +152,54 @@ export function MessagesPage() {
     }
   }
 
+  async function startGroup() {
+    setOpening(true)
+    setOpenError(null)
+    try {
+      const id = await openGroupChat()
+      setComposing(false)
+      setShowArchived(false)
+      setParams({ c: id })
+    } catch (err) {
+      setOpenError(err instanceof Error ? err.message : 'Could not open the crew chat')
+    } finally {
+      setOpening(false)
+    }
+  }
+
+  async function toggleArchive(conversation: ConversationSummary) {
+    setArchiving(true)
+    setOpenError(null)
+    try {
+      await setArchived(conversation.id, !conversation.archived)
+      if (!conversation.archived) {
+        setParams({})
+        setShowArchived(false)
+      } else {
+        setShowArchived(false)
+      }
+    } catch (err) {
+      setOpenError(err instanceof Error ? err.message : 'Could not update that conversation')
+    } finally {
+      setArchiving(false)
+    }
+  }
+
+  const threadEmptyLabel = selected
+    ? selected.kind === 'group'
+      ? 'No crew messages yet. This goes to everyone with a Britton Field account.'
+      : selected.kind === 'job'
+        ? 'No job chat messages yet. Everyone who can open this job can read and reply.'
+        : `No messages yet. Only you and ${selected.title} can see this thread.`
+    : 'No messages yet. Send the first one.'
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 lg:gap-6">
+    <div className="flex h-full min-h-0 flex-1 flex-col gap-4 lg:gap-6">
       <header className="flex shrink-0 flex-wrap items-end justify-between gap-3 animate-fade-up">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Messages</h1>
           <p className="mt-1 text-ink-muted">
-            Direct messages with the crew, plus a chat on each job.
+            Message one person, the whole crew, or everyone on a job.
           </p>
         </div>
         <Button type="button" size="sm" onClick={() => setComposing((open) => !open)}>
@@ -138,9 +213,31 @@ export function MessagesPage() {
       )}
 
       {composing && (
-        <Card className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 animate-fade-up">
+        <Card className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 animate-fade-up">
           <div>
-            <p className="text-sm font-semibold text-ink">Message a person</p>
+            <p className="text-sm font-semibold text-ink">Message everyone</p>
+            <p className="mt-1 text-xs text-ink-muted">
+              One crew chat for all {crewCount} {crewCount === 1 ? 'person' : 'people'} with a
+              Britton Field account.
+            </p>
+            <button
+              type="button"
+              disabled={opening}
+              onClick={() => void startGroup()}
+              className="mt-3 flex w-full items-center gap-3 rounded-md border border-border px-3 py-3 text-left hover:bg-teal-soft/40"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-md bg-teal-soft text-teal">
+                <Users className="h-4 w-4" />
+              </span>
+              <span>
+                <span className="block text-sm font-semibold text-ink">Everyone</span>
+                <span className="text-xs text-ink-muted">Whole crew · not a job chat</span>
+              </span>
+            </button>
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-ink">Message one person</p>
+            <p className="mt-1 text-xs text-ink-muted">A private direct message. Only the two of you can see it.</p>
             <div className="mt-2">
               <SearchInput
                 value={peopleQuery}
@@ -159,7 +256,7 @@ export function MessagesPage() {
                   >
                     <span>
                       <span className="block text-sm font-semibold text-ink">{person.name}</span>
-                      <span className="text-xs text-ink-muted">{person.role}</span>
+                      <span className="text-xs text-ink-muted">Direct · {person.role}</span>
                     </span>
                     {isOffice && <OnlineDot online={isOnline(person.id)} />}
                   </button>
@@ -168,7 +265,10 @@ export function MessagesPage() {
             </ul>
           </div>
           <div>
-            <p className="text-sm font-semibold text-ink">Open a job chat</p>
+            <p className="text-sm font-semibold text-ink">Message a job crew</p>
+            <p className="mt-1 text-xs text-ink-muted">
+              Opens that job’s chat. Everyone who can open the job can read and reply.
+            </p>
             <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
               {jobs.map((job) => (
                 <li key={job.id}>
@@ -180,7 +280,7 @@ export function MessagesPage() {
                   >
                     <span>
                       <span className="block text-sm font-semibold text-ink">{job.name}</span>
-                      <span className="text-xs text-ink-muted">{job.jobNumber}</span>
+                      <span className="text-xs text-ink-muted">{job.jobNumber} · Job chat</span>
                     </span>
                   </button>
                 </li>
@@ -192,7 +292,7 @@ export function MessagesPage() {
 
       <div
         className={cn(
-          'grid min-h-0 flex-1 overflow-hidden rounded-md border border-border bg-surface-raised lg:grid-cols-[20rem_1fr]',
+          'grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-clip rounded-md border border-border bg-surface-raised lg:grid-cols-[20rem_1fr]',
           composing && 'hidden',
         )}
       >
@@ -202,22 +302,48 @@ export function MessagesPage() {
             selectedId ? 'hidden lg:flex' : 'flex',
           )}
         >
-          <div className="shrink-0 border-b border-border p-3">
+          <div className="shrink-0 space-y-2 border-b border-border p-3">
             <SearchInput value={query} onChange={setQuery} placeholder="Search messages…" />
+            <div className="flex gap-1">
+              <button
+                type="button"
+                onClick={() => setShowArchived(false)}
+                className={cn(
+                  'rounded-md px-2.5 py-1 text-xs font-semibold uppercase tracking-wide',
+                  !showArchived ? 'bg-teal-fill text-on-teal' : 'text-ink-muted hover:bg-surface',
+                )}
+              >
+                Inbox
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowArchived(true)}
+                className={cn(
+                  'rounded-md px-2.5 py-1 text-xs font-semibold uppercase tracking-wide',
+                  showArchived ? 'bg-teal-fill text-on-teal' : 'text-ink-muted hover:bg-surface',
+                )}
+              >
+                Archived{archivedCount > 0 ? ` · ${archivedCount}` : ''}
+              </button>
+            </div>
           </div>
           {!ready ? (
             <p className="px-4 py-8 text-sm text-ink-muted">Loading conversations…</p>
-          ) : filtered.length === 0 ? (
+          ) : visible.length === 0 ? (
             <div className="p-4">
               <EmptyState
                 icon={<MessageSquare className="h-6 w-6" />}
-                title="No conversations yet"
-                description="Start a direct message or open a job chat."
+                title={showArchived ? 'No archived conversations' : 'No conversations yet'}
+                description={
+                  showArchived
+                    ? 'Archived threads stay here until you restore them or a new message arrives.'
+                    : 'Message everyone, one person, or a job crew.'
+                }
               />
             </div>
           ) : (
             <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
-              {filtered.map((conversation) => (
+              {visible.map((conversation) => (
                 <li key={conversation.id}>
                   <button
                     type="button"
@@ -229,11 +355,16 @@ export function MessagesPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-sm font-semibold text-ink">{conversation.title}</p>
-                      {conversation.unreadCount > 0 && (
-                        <span className="rounded-full bg-teal-fill px-2 py-0.5 text-[10px] font-bold text-on-teal">
-                          {conversation.unreadCount}
+                      <span className="flex items-center gap-1.5">
+                        <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+                          {kindLabel(conversation.kind)}
                         </span>
-                      )}
+                        {conversation.unreadCount > 0 && (
+                          <span className="rounded-full bg-teal-fill px-2 py-0.5 text-[10px] font-bold text-on-teal">
+                            {conversation.unreadCount}
+                          </span>
+                        )}
+                      </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-xs text-ink-muted">
@@ -243,6 +374,7 @@ export function MessagesPage() {
                         <OnlineDot online={isOnline(conversation.otherUserId)} label={false} />
                       )}
                     </div>
+                    <p className="truncate text-[11px] text-ink-subtle">{conversation.audience}</p>
                     {conversation.lastMessage && (
                       <p className="text-[11px] text-ink-subtle">
                         {formatRelative(conversation.lastMessage.createdAt)}
@@ -257,17 +389,22 @@ export function MessagesPage() {
 
         <section
           className={cn(
-            'min-h-0 flex-col',
+            'min-h-0 flex-col overflow-clip',
             selectedId ? 'flex' : 'hidden lg:flex',
           )}
         >
           {selected && (
-            <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
-              <div>
-                <p className="font-semibold text-ink">{selected.title}</p>
-                <p className="text-xs text-ink-muted">{selected.subtitle}</p>
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold text-ink">{selected.title}</p>
+                  <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+                    {kindLabel(selected.kind)}
+                  </span>
+                </div>
+                <p className="text-xs text-ink-muted">{selected.audience}</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 {isOffice && selected.otherUserId && (
                   <OnlineDot online={isOnline(selected.otherUserId)} />
                 )}
@@ -284,6 +421,25 @@ export function MessagesPage() {
                 <Button
                   type="button"
                   size="sm"
+                  variant="outline"
+                  disabled={archiving}
+                  onClick={() => void toggleArchive(selected)}
+                >
+                  {selected.archived ? (
+                    <>
+                      <ArchiveRestore className="h-4 w-4" />
+                      Restore
+                    </>
+                  ) : (
+                    <>
+                      <Archive className="h-4 w-4" />
+                      Archive
+                    </>
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
                   variant="ghost"
                   className="lg:hidden"
                   onClick={() => setParams({})}
@@ -293,8 +449,8 @@ export function MessagesPage() {
               </div>
             </div>
           )}
-          <div className="min-h-0 flex-1">
-            <MessageThread conversationId={selectedId} />
+          <div className="flex min-h-0 flex-1 flex-col">
+            <MessageThread conversationId={selectedId} emptyLabel={threadEmptyLabel} />
           </div>
         </section>
       </div>

@@ -141,15 +141,17 @@ const SECTIONS: HelpSection[] = [
   {
     id: 'messages',
     title: 'Messages',
-    summary: 'Direct messages with the crew, plus a chat on each job.',
+    summary: 'Message one person, the whole crew, or everyone on a job.',
     icon: MessageSquareText,
     steps: [
       'Open Messages from the sidebar, or tap Message on a Team card.',
-      'Start a direct conversation with another crew member.',
-      'Open a job to use that job’s chat — everyone who can open the job can read and reply.',
+      'Use New to choose who you are writing to: Everyone, one person, or a job crew.',
+      'Everyone is the whole-crew chat. Direct messages stay between the two of you. Job chat is only for people who can open that job.',
+      'Archive a thread to hide it from Inbox. Restore it from Archived, or wait for a new message to bring it back.',
       'Unread counts appear on Messages until you open the thread.',
     ],
     tips: [
+      'The line under each conversation says who can see it.',
       'Job chat is for the people on that job, not customer texts or emails.',
       'Office roles can see who currently has the app open. Crew do not see online status.',
     ],

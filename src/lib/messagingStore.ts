@@ -1,6 +1,7 @@
 import type {
   ChatMessage,
   Conversation,
+  ConversationArchive,
   ConversationMember,
   ConversationRead,
   MessagingSnapshot,
@@ -77,7 +78,7 @@ export function createDemoMessaging(): MessagingSnapshot {
     { conversationId: jobId, userId: 'crew-1', lastReadAt: isoHoursAgo(6) },
   ]
 
-  return { conversations, members, messages, reads }
+  return { conversations, members, messages, reads, archives: [] }
 }
 
 export function loadDemoMessaging(): MessagingSnapshot {
@@ -90,6 +91,7 @@ export function loadDemoMessaging(): MessagingSnapshot {
       members: parsed.members ?? [],
       messages: parsed.messages ?? [],
       reads: parsed.reads ?? [],
+      archives: parsed.archives ?? [],
     }
   } catch {
     return createDemoMessaging()
@@ -150,6 +152,45 @@ export function ensureDirectConversation(
   }
 }
 
+export function ensureGroupConversation(
+  snapshot: MessagingSnapshot,
+  memberIds: string[],
+): { snapshot: MessagingSnapshot; conversation: Conversation } {
+  const existing = snapshot.conversations.find((conversation) => conversation.kind === 'group')
+  const now = new Date().toISOString()
+  const conversation =
+    existing ??
+    ({
+      id: uid('conv'),
+      kind: 'group',
+      projectId: null,
+      createdAt: now,
+      updatedAt: now,
+    } satisfies Conversation)
+
+  const existingMemberIds = new Set(
+    snapshot.members
+      .filter((member) => member.conversationId === conversation.id)
+      .map((member) => member.userId),
+  )
+  const nextMembers = memberIds
+    .filter((id) => !existingMemberIds.has(id))
+    .map((userId) => ({ conversationId: conversation.id, userId }))
+
+  if (existing && nextMembers.length === 0) {
+    return { snapshot, conversation }
+  }
+
+  return {
+    conversation,
+    snapshot: {
+      ...snapshot,
+      conversations: existing ? snapshot.conversations : [conversation, ...snapshot.conversations],
+      members: [...snapshot.members, ...nextMembers],
+    },
+  }
+}
+
 export function ensureJobConversation(
   snapshot: MessagingSnapshot,
   projectId: string,
@@ -194,7 +235,26 @@ export function appendDemoMessage(
     conversations: snapshot.conversations.map((conversation) =>
       conversation.id === input.conversationId ? { ...conversation, updatedAt: now } : conversation,
     ),
+    archives: snapshot.archives.filter((archive) => archive.conversationId !== input.conversationId),
   }
+}
+
+export function setDemoArchived(
+  snapshot: MessagingSnapshot,
+  conversationId: string,
+  userId: string,
+  archived: boolean,
+): MessagingSnapshot {
+  const without = snapshot.archives.filter(
+    (archive) => !(archive.conversationId === conversationId && archive.userId === userId),
+  )
+  if (!archived) return { ...snapshot, archives: without }
+  const next: ConversationArchive = {
+    conversationId,
+    userId,
+    archivedAt: new Date().toISOString(),
+  }
+  return { ...snapshot, archives: [...without, next] }
 }
 
 export function markDemoRead(

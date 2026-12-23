@@ -172,7 +172,7 @@ export interface ActivityItem {
   authorId?: string
 }
 
-export type ConversationKind = 'direct' | 'job'
+export type ConversationKind = 'direct' | 'job' | 'group'
 
 export interface Conversation {
   id: string
@@ -201,11 +201,18 @@ export interface ConversationRead {
   lastReadAt: string
 }
 
+export interface ConversationArchive {
+  conversationId: string
+  userId: string
+  archivedAt: string
+}
+
 export interface MessagingSnapshot {
   conversations: Conversation[]
   members: ConversationMember[]
   messages: ChatMessage[]
   reads: ConversationRead[]
+  archives: ConversationArchive[]
 }
 
 export interface AppData {

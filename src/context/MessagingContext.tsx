@@ -11,31 +11,37 @@ import {
 import {
   appendDemoMessage,
   ensureDirectConversation,
+  ensureGroupConversation,
   ensureJobConversation,
   loadDemoMessaging,
   markDemoRead,
   resetDemoMessaging,
   saveDemoMessaging,
+  setDemoArchived,
 } from '../lib/messagingStore'
 import { getSupabase } from '../lib/supabase/client'
 import {
   getOrCreateDirectConversation,
+  getOrCreateGroupConversation,
   getOrCreateJobConversation,
   loadRemoteMessaging,
   markRemoteRead,
   rowToMessage,
   sendRemoteMessage,
+  setRemoteConversationArchived,
 } from '../lib/supabase/messaging'
 import type { ChatMessage, Conversation, MessagingSnapshot } from '../types'
 import { useApp } from './AppContext'
 import { useAuth } from './AuthContext'
 
-interface ConversationSummary extends Conversation {
+export interface ConversationSummary extends Conversation {
   title: string
   subtitle: string
+  audience: string
   lastMessage: ChatMessage | null
   unreadCount: number
   otherUserId: string | null
+  archived: boolean
 }
 
 interface MessagingContextValue {
@@ -46,6 +52,8 @@ interface MessagingContextValue {
   messagesFor: (conversationId: string) => ChatMessage[]
   openDirect: (otherUserId: string) => Promise<string>
   openJobChat: (projectId: string) => Promise<string>
+  openGroupChat: () => Promise<string>
+  setArchived: (conversationId: string, archived: boolean) => Promise<void>
   sendMessage: (conversationId: string, body: string) => Promise<void>
   markRead: (conversationId: string) => Promise<void>
   resetDemo: () => void
@@ -58,6 +66,7 @@ const EMPTY: MessagingSnapshot = {
   members: [],
   messages: [],
   reads: [],
+  archives: [],
 }
 
 function lastReadAt(snapshot: MessagingSnapshot, conversationId: string, userId: string): string | null {
@@ -154,6 +163,9 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
               ...prev,
               messages: [...prev.messages, message],
               conversations,
+              archives: prev.archives.filter(
+                (archive) => archive.conversationId !== message.conversationId,
+              ),
             }
           })
           if (
@@ -171,6 +183,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
   }, [remote, session?.user?.id, refresh])
 
   const conversations = useMemo<ConversationSummary[]>(() => {
+    const crewCount = data.contacts.filter((contact) => contact.isCrew).length
     return snapshot.conversations
       .map((conversation) => {
         const thread = snapshot.messages
@@ -178,6 +191,22 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
           .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
         const lastMessage = thread[thread.length - 1] ?? null
         const unreadCount = unreadFor(snapshot, conversation.id, userId)
+        const archived = (snapshot.archives ?? []).some(
+          (archive) => archive.conversationId === conversation.id && archive.userId === userId,
+        )
+
+        if (conversation.kind === 'group') {
+          return {
+            ...conversation,
+            title: 'Everyone',
+            subtitle: 'Whole crew',
+            audience: `Everyone with a Britton Field account can read and reply · ${crewCount} ${crewCount === 1 ? 'person' : 'people'}`,
+            lastMessage,
+            unreadCount,
+            otherUserId: null,
+            archived,
+          }
+        }
 
         if (conversation.kind === 'job') {
           const job = conversation.projectId ? getJob(conversation.projectId) : undefined
@@ -185,9 +214,13 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
             ...conversation,
             title: job?.name ?? 'Job chat',
             subtitle: job ? `${job.jobNumber} · Job chat` : 'Job chat',
+            audience: job
+              ? `Job chat · everyone who can open ${job.name}`
+              : 'Job chat · everyone who can open this job',
             lastMessage,
             unreadCount,
             otherUserId: null,
+            archived,
           }
         }
 
@@ -199,17 +232,29 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
         return {
           ...conversation,
           title: other?.name ?? 'Direct message',
-          subtitle: other?.role ?? 'Direct message',
+          subtitle: other?.role ? `Direct · ${other.role}` : 'Direct message',
+          audience: other
+            ? `Direct message · only you and ${other.name}`
+            : 'Direct message · only the two of you',
           lastMessage,
           unreadCount,
           otherUserId: otherId,
+          archived,
         }
       })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-  }, [snapshot, userId, getContact, getJob])
+      .sort((a, b) => {
+        if (a.kind === 'group' && b.kind !== 'group') return -1
+        if (b.kind === 'group' && a.kind !== 'group') return 1
+        return b.updatedAt.localeCompare(a.updatedAt)
+      })
+  }, [snapshot, userId, getContact, getJob, data.contacts])
 
   const unreadCount = useMemo(
-    () => conversations.reduce((sum, conversation) => sum + conversation.unreadCount, 0),
+    () =>
+      conversations.reduce(
+        (sum, conversation) => sum + (conversation.archived ? 0 : conversation.unreadCount),
+        0,
+      ),
     [conversations],
   )
 
@@ -254,6 +299,40 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
     [remote, refresh, snapshot, persistDemo],
   )
 
+  const openGroupChat = useCallback(async () => {
+    if (remote) {
+      const id = await getOrCreateGroupConversation()
+      await refresh()
+      return id
+    }
+
+    const memberIds = data.contacts.filter((contact) => contact.isCrew).map((contact) => contact.id)
+    const next = ensureGroupConversation(snapshot, memberIds)
+    persistDemo(next.snapshot)
+    return next.conversation.id
+  }, [remote, refresh, snapshot, persistDemo, data.contacts])
+
+  const setArchived = useCallback(
+    async (conversationId: string, archived: boolean) => {
+      if (!userId) throw new Error('Sign in to archive a conversation')
+      if (remote) {
+        await setRemoteConversationArchived(conversationId, archived)
+        setSnapshot((prev) => ({
+          ...prev,
+          archives: archived
+            ? [
+                ...prev.archives.filter((archive) => archive.conversationId !== conversationId),
+                { conversationId, userId, archivedAt: new Date().toISOString() },
+              ]
+            : prev.archives.filter((archive) => archive.conversationId !== conversationId),
+        }))
+        return
+      }
+      persistDemo(setDemoArchived(snapshot, conversationId, userId, archived))
+    },
+    [userId, remote, snapshot, persistDemo],
+  )
+
   const sendMessage = useCallback(
     async (conversationId: string, body: string) => {
       const text = body.trim()
@@ -276,6 +355,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
                 ? { ...conversation, updatedAt: message.createdAt }
                 : conversation,
             ),
+            archives: prev.archives.filter((archive) => archive.conversationId !== conversationId),
           }
         })
         await markRemoteRead(conversationId, userId)
@@ -333,6 +413,8 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
       messagesFor,
       openDirect,
       openJobChat,
+      openGroupChat,
+      setArchived,
       sendMessage,
       markRead,
       resetDemo,
@@ -345,6 +427,8 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
       messagesFor,
       openDirect,
       openJobChat,
+      openGroupChat,
+      setArchived,
       sendMessage,
       markRead,
       resetDemo,

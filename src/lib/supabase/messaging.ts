@@ -1,6 +1,7 @@
 import type {
   ChatMessage,
   Conversation,
+  ConversationArchive,
   ConversationMember,
   ConversationRead,
   MessagingSnapshot,
@@ -14,14 +15,14 @@ function requireSupabase() {
 }
 
 function missingMessagingSchema(message: string): boolean {
-  return /conversations|conversation_members|conversation_reads|messages|schema cache|does not exist/i.test(
+  return /conversations|conversation_members|conversation_reads|conversation_archives|messages|schema cache|does not exist/i.test(
     message,
   )
 }
 
 export function rowToConversation(row: {
   id: string
-  kind: 'direct' | 'job'
+  kind: 'direct' | 'job' | 'group'
   project_id: string | null
   created_at: string
   updated_at: string
@@ -58,14 +59,16 @@ export async function loadRemoteMessaging(userId: string): Promise<MessagingSnap
     { data: members, error: membersError },
     { data: messages, error: messagesError },
     { data: reads, error: readsError },
+    { data: archives, error: archivesError },
   ] = await Promise.all([
     supabase.from('conversations').select('*').order('updated_at', { ascending: false }),
     supabase.from('conversation_members').select('*'),
     supabase.from('messages').select('*').order('created_at', { ascending: true }).limit(2000),
     supabase.from('conversation_reads').select('*').eq('user_id', userId),
+    supabase.from('conversation_archives').select('*').eq('user_id', userId),
   ])
 
-  const firstError = conversationsError || membersError || messagesError || readsError
+  const firstError = conversationsError || membersError || messagesError || readsError || archivesError
   if (firstError) {
     if (missingMessagingSchema(firstError.message)) {
       throw new Error('Messaging is not available on this workspace yet.')
@@ -93,6 +96,17 @@ export async function loadRemoteMessaging(userId: string): Promise<MessagingSnap
         lastReadAt: row.last_read_at,
       }),
     ),
+    archives: (archives ?? []).map(
+      (row: {
+        conversation_id: string
+        user_id: string
+        archived_at: string
+      }): ConversationArchive => ({
+        conversationId: row.conversation_id,
+        userId: row.user_id,
+        archivedAt: row.archived_at,
+      }),
+    ),
   }
 }
 
@@ -114,6 +128,26 @@ export async function getOrCreateJobConversation(projectId: string): Promise<str
   if (error) throw error
   if (!data) throw new Error('Could not open this job chat')
   return data as string
+}
+
+export async function getOrCreateGroupConversation(): Promise<string> {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.rpc('get_or_create_group_conversation')
+  if (error) throw error
+  if (!data) throw new Error('Could not open the crew chat')
+  return data as string
+}
+
+export async function setRemoteConversationArchived(
+  conversationId: string,
+  archived: boolean,
+): Promise<void> {
+  const supabase = requireSupabase()
+  const { error } = await supabase.rpc('set_conversation_archived', {
+    p_conversation_id: conversationId,
+    p_archived: archived,
+  })
+  if (error) throw error
 }
 
 export async function sendRemoteMessage(input: {

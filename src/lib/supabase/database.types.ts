@@ -740,14 +740,14 @@ export interface Database {
       conversations: {
         Row: {
           id: string
-          kind: 'direct' | 'job'
+          kind: 'direct' | 'job' | 'group'
           project_id: string | null
           created_at: string
           updated_at: string
         }
         Insert: {
           id?: string
-          kind: 'direct' | 'job'
+          kind: 'direct' | 'job' | 'group'
           project_id?: string | null
           created_at?: string
           updated_at?: string
@@ -797,6 +797,19 @@ export interface Database {
         }
         Update: Partial<Database['public']['Tables']['conversation_reads']['Insert']>
       }
+      conversation_archives: {
+        Row: {
+          conversation_id: string
+          user_id: string
+          archived_at: string
+        }
+        Insert: {
+          conversation_id: string
+          user_id: string
+          archived_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['conversation_archives']['Insert']>
+      }
       personnel_activity_log: {
         Row: {
           id: string
@@ -830,13 +843,21 @@ export interface Database {
         Args: { p_project_id: string }
         Returns: string
       }
+      get_or_create_group_conversation: {
+        Args: Record<string, never>
+        Returns: string
+      }
+      set_conversation_archived: {
+        Args: { p_conversation_id: string; p_archived: boolean }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: AppRole
       job_status: JobStatus
       log_status: LogStatus
       photo_category: PhotoCategory
-      conversation_kind: 'direct' | 'job'
+      conversation_kind: 'direct' | 'job' | 'group'
       personnel_classification: PersonnelClassification
       personnel_status: PersonnelStatus
       verification_status: VerificationStatus
