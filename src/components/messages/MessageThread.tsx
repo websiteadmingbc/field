@@ -93,7 +93,7 @@ export function MessageThread({
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={(event) => void handleSubmit(event)} className="border-t border-border p-3">
+      <form onSubmit={(event) => void handleSubmit(event)} className="shrink-0 border-t border-border p-3">
         {error && <p className="mb-2 text-sm text-rose">{error}</p>}
         <div className="flex items-end gap-2">
           <textarea
@@ -102,9 +102,9 @@ export function MessageThread({
             rows={compact ? 2 : 3}
             maxLength={4000}
             placeholder="Write a message…"
-            className="min-h-11 flex-1 resize-none rounded-md border border-border bg-surface-raised px-3 py-2 text-sm text-ink outline-none focus:border-gold-line focus:ring-2 focus:ring-teal-soft"
+            className="min-h-11 min-w-0 flex-1 resize-none rounded-md border border-border bg-surface-raised px-3 py-2 text-sm text-ink outline-none focus:border-gold-line focus:ring-2 focus:ring-teal-soft"
           />
-          <Button type="submit" size="sm" disabled={!draft.trim() || sending}>
+          <Button type="submit" size="sm" className="shrink-0" disabled={!draft.trim() || sending}>
             <Send className="h-4 w-4" />
             Send
           </Button>

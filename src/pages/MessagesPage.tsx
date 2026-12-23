@@ -119,8 +119,8 @@ export function MessagesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3 animate-fade-up">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 lg:gap-6">
+      <header className="flex shrink-0 flex-wrap items-end justify-between gap-3 animate-fade-up">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Messages</h1>
           <p className="mt-1 text-ink-muted">
@@ -134,11 +134,11 @@ export function MessagesPage() {
       </header>
 
       {(error || openError) && (
-        <Card className="p-4 text-sm text-ink-muted">{error ?? openError}</Card>
+        <Card className="shrink-0 p-4 text-sm text-ink-muted">{error ?? openError}</Card>
       )}
 
       {composing && (
-        <Card className="space-y-4 p-5 animate-fade-up">
+        <Card className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 animate-fade-up">
           <div>
             <p className="text-sm font-semibold text-ink">Message a person</p>
             <div className="mt-2">
@@ -190,9 +190,19 @@ export function MessagesPage() {
         </Card>
       )}
 
-      <div className="grid min-h-[32rem] overflow-hidden rounded-md border border-border bg-surface-raised lg:grid-cols-[20rem_1fr]">
-        <aside className={cn('border-border lg:border-r', selectedId ? 'hidden lg:block' : 'block')}>
-          <div className="border-b border-border p-3">
+      <div
+        className={cn(
+          'grid min-h-0 flex-1 overflow-hidden rounded-md border border-border bg-surface-raised lg:grid-cols-[20rem_1fr]',
+          composing && 'hidden',
+        )}
+      >
+        <aside
+          className={cn(
+            'min-h-0 flex-col border-border lg:flex lg:border-r',
+            selectedId ? 'hidden lg:flex' : 'flex',
+          )}
+        >
+          <div className="shrink-0 border-b border-border p-3">
             <SearchInput value={query} onChange={setQuery} placeholder="Search messages…" />
           </div>
           {!ready ? (
@@ -206,7 +216,7 @@ export function MessagesPage() {
               />
             </div>
           ) : (
-            <ul className="divide-y divide-border">
+            <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
               {filtered.map((conversation) => (
                 <li key={conversation.id}>
                   <button
@@ -245,9 +255,14 @@ export function MessagesPage() {
           )}
         </aside>
 
-        <section className={cn('min-h-[28rem]', selectedId ? 'block' : 'hidden lg:block')}>
+        <section
+          className={cn(
+            'min-h-0 flex-col',
+            selectedId ? 'flex' : 'hidden lg:flex',
+          )}
+        >
           {selected && (
-            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
               <div>
                 <p className="font-semibold text-ink">{selected.title}</p>
                 <p className="text-xs text-ink-muted">{selected.subtitle}</p>
@@ -278,7 +293,9 @@ export function MessagesPage() {
               </div>
             </div>
           )}
-          <MessageThread conversationId={selectedId} />
+          <div className="min-h-0 flex-1">
+            <MessageThread conversationId={selectedId} />
+          </div>
         </section>
       </div>
     </div>

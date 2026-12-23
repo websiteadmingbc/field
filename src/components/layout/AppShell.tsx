@@ -41,6 +41,7 @@ export function AppShell() {
   const showAdmin = canAccessAdminConsole(profile?.app_role)
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
+  const isMessages = location.pathname === '/messages'
 
   const navItems = useMemo<NavItem[]>(() => {
     const field: NavItem[] = [
@@ -103,7 +104,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-surface lg:flex">
+    <div className={cn('bg-surface lg:flex', isMessages ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
       <aside className="hidden w-64 shrink-0 flex-col border-r border-gold-line/20 bg-charcoal text-white lg:flex">
         <div className="border-b border-gold-line/25 px-5 py-6">
           <BrandMark />
@@ -183,7 +184,7 @@ export function AppShell() {
         </div>
       </aside>
 
-      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+      <div className={cn('flex min-w-0 flex-1 flex-col', isMessages ? 'h-dvh min-h-0' : 'min-h-dvh')}>
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface-raised/90 px-4 py-3 backdrop-blur lg:hidden">
           <div>
             <p className="font-display text-base font-semibold uppercase tracking-[0.06em] text-ink">
@@ -313,9 +314,18 @@ export function AppShell() {
 
         <main
           key={location.pathname}
-          className="flex-1 px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:py-8 lg:pb-8"
+          className={cn(
+            'flex-1 px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:py-8 lg:pb-8',
+            isMessages && 'flex min-h-0 flex-col overflow-hidden',
+          )}
         >
-          <div className={cn('mx-auto', isOffice ? 'max-w-6xl' : 'max-w-5xl')}>
+          <div
+            className={cn(
+              'mx-auto w-full',
+              isOffice ? 'max-w-6xl' : 'max-w-5xl',
+              isMessages && 'flex min-h-0 flex-1 flex-col',
+            )}
+          >
             <Outlet />
           </div>
         </main>
