@@ -30,6 +30,7 @@ import {
   fetchSiteContacts,
   JOB_ACTIVE_STATUS_OPTIONS,
   JOB_TYPE_OPTIONS,
+  peekNextJobNumber,
   projectToInput,
   setProjectAssignments,
   setProjectStatus,
@@ -268,6 +269,9 @@ export function AdminProjectFormPage() {
     void fetchProfiles()
       .then((people) => setProfiles(people.filter((p) => p.active)))
       .catch(() => undefined)
+    void peekNextJobNumber()
+      .then((jobNumber) => setForm((prev) => ({ ...prev, job_number: jobNumber })))
+      .catch(() => undefined)
   }, [isNew])
 
   function setField<K extends keyof ProjectInput>(key: K, value: ProjectInput[K]) {
@@ -280,8 +284,8 @@ export function AdminProjectFormPage() {
     setError(null)
     setNotice(null)
     try {
-      if (!form.job_number.trim() || !form.name.trim()) {
-        throw new Error('Job number and name are required.')
+      if (!form.name.trim()) {
+        throw new Error('Job name is required.')
       }
       const payload = {
         ...form,
@@ -638,11 +642,13 @@ export function AdminProjectFormPage() {
               <label className="text-sm font-semibold">
                 Job number
                 <input
-                  required
-                  value={form.job_number}
-                  onChange={(e) => setField('job_number', e.target.value)}
-                  className={fieldClass}
+                  readOnly
+                  value={form.job_number || (isNew ? 'Assigned on save' : '')}
+                  className={`${fieldClass} cursor-default text-ink-muted`}
                 />
+                <span className="mt-1 block text-xs font-medium text-ink-subtle">
+                  Assigned automatically in sequence.
+                </span>
               </label>
               <label className="text-sm font-semibold">
                 Job name

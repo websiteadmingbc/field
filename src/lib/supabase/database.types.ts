@@ -80,7 +80,7 @@ export interface Database {
         }
         Insert: {
           id?: string
-          job_number: string
+          job_number?: string
           name: string
           client?: string
           description?: string
@@ -923,6 +923,10 @@ export interface Database {
       message_push_recipient_ids: {
         Args: { p_conversation_id: string; p_author_id: string }
         Returns: { user_id: string }[]
+      }
+      peek_next_job_number: {
+        Args: Record<string, never>
+        Returns: string
       }
     }
     Enums: {

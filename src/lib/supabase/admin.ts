@@ -163,10 +163,20 @@ export function projectToInput(row: ProjectRow): ProjectInput {
   }
 }
 
+export async function peekNextJobNumber(): Promise<string> {
+  const supabase = getSupabase()
+  if (!supabase) throw new Error('Supabase not configured')
+  const { data, error } = await supabase.rpc('peek_next_job_number')
+  if (error) throw error
+  if (!data) throw new Error('Could not assign the next job number')
+  return data
+}
+
 export async function createProject(input: ProjectInput): Promise<ProjectRow> {
   const supabase = getSupabase()
   if (!supabase) throw new Error('Supabase not configured')
-  const { data, error } = await supabase.from('projects').insert(input).select('*').single()
+  const { job_number: _jobNumber, ...rest } = input
+  const { data, error } = await supabase.from('projects').insert(rest).select('*').single()
   if (error) throw error
   return data as ProjectRow
 }
@@ -174,9 +184,10 @@ export async function createProject(input: ProjectInput): Promise<ProjectRow> {
 export async function updateProject(id: string, input: ProjectInput): Promise<ProjectRow> {
   const supabase = getSupabase()
   if (!supabase) throw new Error('Supabase not configured')
+  const { job_number: _jobNumber, ...rest } = input
   const { data, error } = await supabase
     .from('projects')
-    .update(input)
+    .update(rest)
     .eq('id', id)
     .select('*')
     .single()

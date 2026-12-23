@@ -310,11 +310,12 @@ const SECTIONS: HelpSection[] = [
     adminOnly: true,
     steps: [
       'Open Operations → All Jobs.',
-      'Create a job and fill details (name, schedule, address, status, etc.).',
+      'Create a job and fill details (name, schedule, address, status, etc.). The job number is assigned automatically.',
       'Save. Details are visible to assigned crew in the field app.',
       'Continue with Crew assignments, Site contacts, and Photos tabs on that job.',
     ],
     tips: [
+      'Job numbers are sequenced as GBC-YYNNN, such as GBC-26001. They cannot be edited.',
       'After creating a job, assign crew next — otherwise field users may not see it.',
       'Photos on a job also feed the shared Photos library.',
       'My Jobs in the sidebar is your assigned list; All Jobs is company-wide management.',
