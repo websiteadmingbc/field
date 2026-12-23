@@ -742,6 +742,10 @@ export interface Database {
           id: string
           kind: 'direct' | 'job' | 'group'
           project_id: string | null
+          title: string | null
+          created_by: string | null
+          archived_at: string | null
+          archived_by: string | null
           created_at: string
           updated_at: string
         }
@@ -749,6 +753,10 @@ export interface Database {
           id?: string
           kind: 'direct' | 'job' | 'group'
           project_id?: string | null
+          title?: string | null
+          created_by?: string | null
+          archived_at?: string | null
+          archived_by?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -845,6 +853,10 @@ export interface Database {
       }
       get_or_create_group_conversation: {
         Args: Record<string, never>
+        Returns: string
+      }
+      create_group_conversation: {
+        Args: { p_title: string; p_member_ids: string[] }
         Returns: string
       }
       set_conversation_archived: {

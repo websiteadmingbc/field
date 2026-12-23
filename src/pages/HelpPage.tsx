@@ -141,13 +141,13 @@ const SECTIONS: HelpSection[] = [
   {
     id: 'messages',
     title: 'Messages',
-    summary: 'Message one person, the whole crew, or everyone on a job.',
+    summary: 'Start a group chat, message one person, or open a job chat.',
     icon: MessageSquareText,
     steps: [
       'Open Messages from the sidebar, or tap Message on a Team card.',
-      'Use New to choose who you are writing to: Everyone, one person, or a job crew.',
-      'Everyone is the whole-crew chat. Direct messages stay between the two of you. Job chat is only for people who can open that job.',
-      'Archive a thread to hide it from Inbox. Restore it from Archived, or wait for a new message to bring it back.',
+      'Use New to start a named group chat, message one person, or open a job crew chat.',
+      'Group chats sit above Team members. Direct messages stay between the two of you. Job chat is only for people who can open that job.',
+      'Only the person who started a conversation can archive it. Open Archived to find those threads, then restore them or wait for a new message.',
       'Unread counts appear on Messages until you open the thread.',
     ],
     tips: [

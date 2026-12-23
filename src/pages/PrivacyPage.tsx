@@ -47,7 +47,7 @@ export function PrivacyPage() {
         <Principle
           icon={<Shield className="h-5 w-5" />}
           title="What is saved"
-          body="When connected to the company workspace, job details, logs, photos, messages, and Document Library files are stored in Great Britton’s secured Supabase project (encryption in transit; private storage at rest). Direct messages are visible to the two people in the thread. The Everyone chat is visible to every active Britton Field account. Job chat is visible to people who can open that job. Archiving a conversation only hides it from your inbox. California-oriented practice: limit who can see personal and confidential project information, and keep need-to-know access. Demo mode may still keep sample data only on this device."
+          body="When connected to the company workspace, job details, logs, photos, messages, and Document Library files are stored in Great Britton’s secured Supabase project (encryption in transit; private storage at rest). Direct messages are visible to the two people in the thread. A group chat is visible to the people added to that group. Job chat is visible to people who can open that job. Only the person who started a conversation can archive it, and archived threads stay available under Archived. California-oriented practice: limit who can see personal and confidential project information, and keep need-to-know access. Demo mode may still keep sample data only on this device."
         />
       </Card>
 

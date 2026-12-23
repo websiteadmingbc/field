@@ -10,8 +10,8 @@ import {
 } from 'react'
 import {
   appendDemoMessage,
+  createGroupConversation,
   ensureDirectConversation,
-  ensureGroupConversation,
   ensureJobConversation,
   loadDemoMessaging,
   markDemoRead,
@@ -21,6 +21,7 @@ import {
 } from '../lib/messagingStore'
 import { getSupabase } from '../lib/supabase/client'
 import {
+  createRemoteGroupConversation,
   getOrCreateDirectConversation,
   getOrCreateGroupConversation,
   getOrCreateJobConversation,
@@ -53,6 +54,7 @@ interface MessagingContextValue {
   openDirect: (otherUserId: string) => Promise<string>
   openJobChat: (projectId: string) => Promise<string>
   openGroupChat: () => Promise<string>
+  createGroupChat: (title: string, memberIds: string[]) => Promise<string>
   setArchived: (conversationId: string, archived: boolean) => Promise<void>
   sendMessage: (conversationId: string, body: string) => Promise<void>
   markRead: (conversationId: string) => Promise<void>
@@ -155,7 +157,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
             const conversations = prev.conversations.some((item) => item.id === message.conversationId)
               ? prev.conversations.map((item) =>
                   item.id === message.conversationId
-                    ? { ...item, updatedAt: message.createdAt }
+                    ? { ...item, updatedAt: message.createdAt, archivedAt: null }
                     : item,
                 )
               : prev.conversations
@@ -183,7 +185,6 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
   }, [remote, session?.user?.id, refresh])
 
   const conversations = useMemo<ConversationSummary[]>(() => {
-    const crewCount = data.contacts.filter((contact) => contact.isCrew).length
     return snapshot.conversations
       .map((conversation) => {
         const thread = snapshot.messages
@@ -191,16 +192,25 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
           .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
         const lastMessage = thread[thread.length - 1] ?? null
         const unreadCount = unreadFor(snapshot, conversation.id, userId)
-        const archived = (snapshot.archives ?? []).some(
-          (archive) => archive.conversationId === conversation.id && archive.userId === userId,
-        )
+        const archived = Boolean(conversation.archivedAt)
 
         if (conversation.kind === 'group') {
+          const memberIds = snapshot.members
+            .filter((member) => member.conversationId === conversation.id)
+            .map((member) => member.userId)
+          const memberNames = memberIds
+            .map((id) => getContact(id)?.name)
+            .filter((name): name is string => Boolean(name))
+          const isEveryone = (conversation.title ?? '').trim().toLowerCase() === 'everyone'
           return {
             ...conversation,
-            title: 'Everyone',
-            subtitle: 'Whole crew',
-            audience: `Everyone with a Britton Field account can read and reply · ${crewCount} ${crewCount === 1 ? 'person' : 'people'}`,
+            title: conversation.title?.trim() || 'Group chat',
+            subtitle: isEveryone ? 'Whole crew' : `Group · ${memberIds.length} people`,
+            audience: isEveryone
+              ? 'Everyone with a Britton Field account can read and reply'
+              : memberNames.length > 0
+                ? `Group chat · ${memberNames.join(', ')}`
+                : 'Group chat · selected people',
             lastMessage,
             unreadCount,
             otherUserId: null,
@@ -247,7 +257,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
         if (b.kind === 'group' && a.kind !== 'group') return 1
         return b.updatedAt.localeCompare(a.updatedAt)
       })
-  }, [snapshot, userId, getContact, getJob, data.contacts])
+  }, [snapshot, userId, getContact, getJob])
 
   const unreadCount = useMemo(
     () =>
@@ -292,11 +302,11 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
         return id
       }
 
-      const next = ensureJobConversation(snapshot, projectId)
+      const next = ensureJobConversation(snapshot, projectId, userId)
       persistDemo(next.snapshot)
       return next.conversation.id
     },
-    [remote, refresh, snapshot, persistDemo],
+    [remote, refresh, snapshot, persistDemo, userId],
   )
 
   const openGroupChat = useCallback(async () => {
@@ -306,25 +316,62 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
       return id
     }
 
+    const existing = snapshot.conversations.find(
+      (conversation) => conversation.kind === 'group' && conversation.title === 'Everyone',
+    )
+    if (existing) return existing.id
+
     const memberIds = data.contacts.filter((contact) => contact.isCrew).map((contact) => contact.id)
-    const next = ensureGroupConversation(snapshot, memberIds)
+    const next = createGroupConversation(snapshot, {
+      title: 'Everyone',
+      createdBy: userId ?? data.currentUserId,
+      memberIds,
+    })
     persistDemo(next.snapshot)
     return next.conversation.id
-  }, [remote, refresh, snapshot, persistDemo, data.contacts])
+  }, [remote, refresh, snapshot, persistDemo, data.contacts, data.currentUserId, userId])
+
+  const createGroupChat = useCallback(
+    async (title: string, memberIds: string[]) => {
+      const cleanTitle = title.trim()
+      if (!cleanTitle) throw new Error('Name the group chat')
+      if (!userId) throw new Error('Sign in to start a group chat')
+      const others = memberIds.filter((id) => id !== userId)
+      if (others.length === 0) throw new Error('Choose at least one other person for the group')
+
+      if (remote) {
+        const id = await createRemoteGroupConversation(cleanTitle, others)
+        await refresh()
+        return id
+      }
+
+      const next = createGroupConversation(snapshot, {
+        title: cleanTitle,
+        createdBy: userId,
+        memberIds: others,
+      })
+      persistDemo(next.snapshot)
+      return next.conversation.id
+    },
+    [remote, refresh, snapshot, persistDemo, userId],
+  )
 
   const setArchived = useCallback(
     async (conversationId: string, archived: boolean) => {
       if (!userId) throw new Error('Sign in to archive a conversation')
+      const conversation = snapshot.conversations.find((item) => item.id === conversationId)
+      if (conversation?.createdBy && conversation.createdBy !== userId) {
+        throw new Error('Only the person who started this conversation can archive it')
+      }
       if (remote) {
         await setRemoteConversationArchived(conversationId, archived)
         setSnapshot((prev) => ({
           ...prev,
-          archives: archived
-            ? [
-                ...prev.archives.filter((archive) => archive.conversationId !== conversationId),
-                { conversationId, userId, archivedAt: new Date().toISOString() },
-              ]
-            : prev.archives.filter((archive) => archive.conversationId !== conversationId),
+          conversations: prev.conversations.map((item) =>
+            item.id === conversationId
+              ? { ...item, archivedAt: archived ? new Date().toISOString() : null }
+              : item,
+          ),
         }))
         return
       }
@@ -352,7 +399,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
             messages: [...prev.messages, message],
             conversations: prev.conversations.map((conversation) =>
               conversation.id === conversationId
-                ? { ...conversation, updatedAt: message.createdAt }
+                ? { ...conversation, updatedAt: message.createdAt, archivedAt: null }
                 : conversation,
             ),
             archives: prev.archives.filter((archive) => archive.conversationId !== conversationId),
@@ -414,6 +461,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
       openDirect,
       openJobChat,
       openGroupChat,
+      createGroupChat,
       setArchived,
       sendMessage,
       markRead,
@@ -428,6 +476,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
       openDirect,
       openJobChat,
       openGroupChat,
+      createGroupChat,
       setArchived,
       sendMessage,
       markRead,

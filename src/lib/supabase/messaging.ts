@@ -24,6 +24,9 @@ export function rowToConversation(row: {
   id: string
   kind: 'direct' | 'job' | 'group'
   project_id: string | null
+  title?: string | null
+  created_by?: string | null
+  archived_at?: string | null
   created_at: string
   updated_at: string
 }): Conversation {
@@ -31,6 +34,9 @@ export function rowToConversation(row: {
     id: row.id,
     kind: row.kind,
     projectId: row.project_id,
+    title: row.title ?? null,
+    createdBy: row.created_by ?? null,
+    archivedAt: row.archived_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -135,6 +141,20 @@ export async function getOrCreateGroupConversation(): Promise<string> {
   const { data, error } = await supabase.rpc('get_or_create_group_conversation')
   if (error) throw error
   if (!data) throw new Error('Could not open the crew chat')
+  return data as string
+}
+
+export async function createRemoteGroupConversation(
+  title: string,
+  memberIds: string[],
+): Promise<string> {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.rpc('create_group_conversation', {
+    p_title: title,
+    p_member_ids: memberIds,
+  })
+  if (error) throw error
+  if (!data) throw new Error('Could not create that group chat')
   return data as string
 }
 

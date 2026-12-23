@@ -178,6 +178,9 @@ export interface Conversation {
   id: string
   kind: ConversationKind
   projectId: string | null
+  title: string | null
+  createdBy: string | null
+  archivedAt: string | null
   createdAt: string
   updatedAt: string
 }

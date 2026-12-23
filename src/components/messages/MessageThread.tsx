@@ -3,7 +3,7 @@ import { Send } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { useApp } from '../../context/AppContext'
 import { useMessaging } from '../../context/MessagingContext'
-import { cn, formatRelative } from '../../lib/utils'
+import { cn, formatDateTime } from '../../lib/utils'
 
 export function MessageThread({
   conversationId,
@@ -85,7 +85,7 @@ export function MessageThread({
                       mine ? 'text-on-teal/70' : 'text-ink-subtle',
                     )}
                   >
-                    {formatRelative(message.createdAt)}
+                    {formatDateTime(message.createdAt)}
                   </p>
                 </div>
               </div>

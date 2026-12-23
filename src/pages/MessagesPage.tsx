@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Archive, ArchiveRestore, MessageSquare, Plus, Users } from 'lucide-react'
 import { MessageThread } from '../components/messages/MessageThread'
@@ -11,10 +11,10 @@ import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useMessaging, type ConversationSummary } from '../context/MessagingContext'
 import { usePresence } from '../context/PresenceContext'
-import { cn, formatRelative } from '../lib/utils'
+import { cn, formatDateTime } from '../lib/utils'
 
 function kindLabel(kind: ConversationSummary['kind']): string {
-  if (kind === 'group') return 'Everyone'
+  if (kind === 'group') return 'Group'
   if (kind === 'job') return 'Job'
   return 'Direct'
 }
@@ -30,6 +30,7 @@ export function MessagesPage() {
     openDirect,
     openJobChat,
     openGroupChat,
+    createGroupChat,
     setArchived,
   } = useMessaging()
   const [params, setParams] = useSearchParams()
@@ -41,20 +42,8 @@ export function MessagesPage() {
   const [openError, setOpenError] = useState<string | null>(null)
   const [showArchived, setShowArchived] = useState(false)
   const [archiving, setArchiving] = useState(false)
-  const ensuredGroup = useRef(false)
-
-  useEffect(() => {
-    if (!ready || ensuredGroup.current) return
-    if (conversations.some((conversation) => conversation.kind === 'group')) {
-      ensuredGroup.current = true
-      return
-    }
-    ensuredGroup.current = true
-    void openGroupChat().catch((err: unknown) => {
-      ensuredGroup.current = false
-      setOpenError(err instanceof Error ? err.message : 'Could not open the crew chat')
-    })
-  }, [ready, conversations, openGroupChat])
+  const [groupName, setGroupName] = useState('')
+  const [groupMemberIds, setGroupMemberIds] = useState<string[]>([])
 
   const selectedId = params.get('c')
   const withUser = params.get('with')
@@ -120,7 +109,15 @@ export function MessagesPage() {
 
   const selected = conversations.find((conversation) => conversation.id === selectedId) ?? null
   const archivedCount = conversations.filter((conversation) => conversation.archived).length
-  const crewCount = data.contacts.filter((contact) => contact.isCrew).length
+  const canArchiveSelected = Boolean(
+    selected && currentUser?.id && selected.createdBy === currentUser.id,
+  )
+
+  function toggleGroupMember(userId: string) {
+    setGroupMemberIds((current) =>
+      current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
+    )
+  }
 
   async function startDirect(userId: string) {
     setOpening(true)
@@ -152,16 +149,18 @@ export function MessagesPage() {
     }
   }
 
-  async function startGroup() {
+  async function startNamedGroup() {
     setOpening(true)
     setOpenError(null)
     try {
-      const id = await openGroupChat()
+      const id = await createGroupChat(groupName, groupMemberIds)
       setComposing(false)
       setShowArchived(false)
+      setGroupName('')
+      setGroupMemberIds([])
       setParams({ c: id })
     } catch (err) {
-      setOpenError(err instanceof Error ? err.message : 'Could not open the crew chat')
+      setOpenError(err instanceof Error ? err.message : 'Could not create that group chat')
     } finally {
       setOpening(false)
     }
@@ -187,7 +186,7 @@ export function MessagesPage() {
 
   const threadEmptyLabel = selected
     ? selected.kind === 'group'
-      ? 'No crew messages yet. This goes to everyone with a Britton Field account.'
+      ? `No messages yet in ${selected.title}.`
       : selected.kind === 'job'
         ? 'No job chat messages yet. Everyone who can open this job can read and reply.'
         : `No messages yet. Only you and ${selected.title} can see this thread.`
@@ -199,7 +198,7 @@ export function MessagesPage() {
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Messages</h1>
           <p className="mt-1 text-ink-muted">
-            Message one person, the whole crew, or everyone on a job.
+            Start a group chat, message one person, or open a job chat.
           </p>
         </div>
         <Button type="button" size="sm" onClick={() => setComposing((open) => !open)}>
@@ -213,31 +212,68 @@ export function MessagesPage() {
       )}
 
       {composing && (
-        <Card className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 animate-fade-up">
-          <div>
-            <p className="text-sm font-semibold text-ink">Message everyone</p>
+        <Card className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5 animate-fade-up">
+          <div className="rounded-md border border-border p-4">
+            <p className="text-sm font-semibold text-ink">Group chat</p>
             <p className="mt-1 text-xs text-ink-muted">
-              One crew chat for all {crewCount} {crewCount === 1 ? 'person' : 'people'} with a
-              Britton Field account.
+              Name the group, choose people, and start a shared thread. The created date and time
+              stay with the conversation.
             </p>
-            <button
+            <label className="mt-3 block">
+              <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                Group name
+              </span>
+              <input
+                value={groupName}
+                onChange={(event) => setGroupName(event.target.value)}
+                maxLength={80}
+                placeholder="Example: Locust punch list"
+                className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-gold-line focus:ring-2 focus:ring-teal-soft"
+              />
+            </label>
+            <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              People in this group
+            </p>
+            <ul className="mt-2 space-y-1">
+              {people.map((person) => {
+                const checked = groupMemberIds.includes(person.id)
+                return (
+                  <li key={person.id}>
+                    <label className="flex w-full cursor-pointer items-center justify-between rounded-md px-3 py-2 hover:bg-teal-soft/40">
+                      <span className="flex items-center gap-3">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleGroupMember(person.id)}
+                          className="h-4 w-4 rounded border-border"
+                        />
+                        <span>
+                          <span className="block text-sm font-semibold text-ink">{person.name}</span>
+                          <span className="text-xs text-ink-muted">{person.role}</span>
+                        </span>
+                      </span>
+                      {isOffice && <OnlineDot online={isOnline(person.id)} />}
+                    </label>
+                  </li>
+                )
+              })}
+            </ul>
+            <Button
               type="button"
-              disabled={opening}
-              onClick={() => void startGroup()}
-              className="mt-3 flex w-full items-center gap-3 rounded-md border border-border px-3 py-3 text-left hover:bg-teal-soft/40"
+              className="mt-3"
+              disabled={opening || !groupName.trim() || groupMemberIds.length === 0}
+              onClick={() => void startNamedGroup()}
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-md bg-teal-soft text-teal">
-                <Users className="h-4 w-4" />
-              </span>
-              <span>
-                <span className="block text-sm font-semibold text-ink">Everyone</span>
-                <span className="text-xs text-ink-muted">Whole crew · not a job chat</span>
-              </span>
-            </button>
+              <Users className="h-4 w-4" />
+              Create group chat
+            </Button>
           </div>
+
           <div>
-            <p className="text-sm font-semibold text-ink">Message one person</p>
-            <p className="mt-1 text-xs text-ink-muted">A private direct message. Only the two of you can see it.</p>
+            <p className="text-sm font-semibold text-ink">Team members</p>
+            <p className="mt-1 text-xs text-ink-muted">
+              A private direct message. Only the two of you can see it.
+            </p>
             <div className="mt-2">
               <SearchInput
                 value={peopleQuery}
@@ -245,7 +281,7 @@ export function MessagesPage() {
                 placeholder="Search crew…"
               />
             </div>
-            <ul className="mt-3 max-h-48 space-y-1 overflow-y-auto">
+            <ul className="mt-3 space-y-1">
               {people.map((person) => (
                 <li key={person.id}>
                   <button
@@ -264,12 +300,13 @@ export function MessagesPage() {
               ))}
             </ul>
           </div>
+
           <div>
             <p className="text-sm font-semibold text-ink">Message a job crew</p>
             <p className="mt-1 text-xs text-ink-muted">
               Opens that job’s chat. Everyone who can open the job can read and reply.
             </p>
-            <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+            <ul className="mt-2 space-y-1">
               {jobs.map((job) => (
                 <li key={job.id}>
                   <button
@@ -336,8 +373,8 @@ export function MessagesPage() {
                 title={showArchived ? 'No archived conversations' : 'No conversations yet'}
                 description={
                   showArchived
-                    ? 'Archived threads stay here until you restore them or a new message arrives.'
-                    : 'Message everyone, one person, or a job crew.'
+                    ? 'Archived threads stay here until the person who started them restores them, or a new message arrives.'
+                    : 'Start a group chat, message one person, or open a job chat.'
                 }
               />
             </div>
@@ -375,11 +412,13 @@ export function MessagesPage() {
                       )}
                     </div>
                     <p className="truncate text-[11px] text-ink-subtle">{conversation.audience}</p>
-                    {conversation.lastMessage && (
-                      <p className="text-[11px] text-ink-subtle">
-                        {formatRelative(conversation.lastMessage.createdAt)}
-                      </p>
-                    )}
+                    <p className="text-[11px] text-ink-subtle">
+                      {conversation.kind === 'group'
+                        ? `Created ${formatDateTime(conversation.createdAt)}`
+                        : formatDateTime(
+                            conversation.lastMessage?.createdAt ?? conversation.updatedAt,
+                          )}
+                    </p>
                   </button>
                 </li>
               ))}
@@ -403,6 +442,10 @@ export function MessagesPage() {
                   </span>
                 </div>
                 <p className="text-xs text-ink-muted">{selected.audience}</p>
+                <p className="mt-1 text-[11px] text-ink-subtle">
+                  {selected.kind === 'group' ? 'Created ' : 'Started '}
+                  {formatDateTime(selected.createdAt)}
+                </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {isOffice && selected.otherUserId && (
@@ -418,25 +461,27 @@ export function MessagesPage() {
                     Open job
                   </Button>
                 )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={archiving}
-                  onClick={() => void toggleArchive(selected)}
-                >
-                  {selected.archived ? (
-                    <>
-                      <ArchiveRestore className="h-4 w-4" />
-                      Restore
-                    </>
-                  ) : (
-                    <>
-                      <Archive className="h-4 w-4" />
-                      Archive
-                    </>
-                  )}
-                </Button>
+                {canArchiveSelected && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={archiving}
+                    onClick={() => void toggleArchive(selected)}
+                  >
+                    {selected.archived ? (
+                      <>
+                        <ArchiveRestore className="h-4 w-4" />
+                        Restore
+                      </>
+                    ) : (
+                      <>
+                        <Archive className="h-4 w-4" />
+                        Archive
+                      </>
+                    )}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   size="sm"
