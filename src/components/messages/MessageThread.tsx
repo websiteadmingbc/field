@@ -102,17 +102,24 @@ export function MessageThread({
           messages.map((message) => {
             const mine = message.authorId === currentUser?.id
             const author = getContact(message.authorId)
+            const senderName = mine
+              ? (currentUser?.name ?? 'You')
+              : (author?.name ?? 'Crew')
             return (
-              <div key={message.id} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
+              <div
+                key={message.id}
+                className={cn('flex items-end gap-2', mine ? 'justify-end' : 'justify-start')}
+              >
+                {!mine && <MessageAvatar name={senderName} />}
                 <div
                   className={cn(
-                    'max-w-[85%] rounded-2xl px-3.5 py-2.5',
+                    'max-w-[min(85%,calc(100%-2.5rem))] rounded-2xl px-3.5 py-2.5',
                     mine ? 'bg-teal-fill text-on-teal' : 'bg-surface text-ink',
                   )}
                 >
                   {!mine && (
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-teal">
-                      {author?.name ?? 'Crew'}
+                      {senderName}
                     </p>
                   )}
                   {message.body && (
@@ -147,6 +154,7 @@ export function MessageThread({
                     {formatDateTime(message.createdAt)}
                   </p>
                 </div>
+                {mine && <MessageAvatar name={senderName} mine />}
               </div>
             )
           })
@@ -231,4 +239,28 @@ export function MessageThread({
       </form>
     </div>
   )
+}
+
+function MessageAvatar({ name, mine = false }: { name: string; mine?: boolean }) {
+  return (
+    <span
+      title={name}
+      aria-label={name}
+      className={cn(
+        'mb-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border font-display text-[11px] font-bold uppercase tracking-wide',
+        mine
+          ? 'border-gold-line/50 bg-teal-fill text-on-teal'
+          : 'border-gold-line/40 bg-teal-soft text-teal',
+      )}
+    >
+      {initials(name)}
+    </span>
+  )
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2)
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`
 }
