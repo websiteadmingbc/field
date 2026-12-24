@@ -182,7 +182,7 @@ export function AppShell() {
       </aside>
 
       <div className={cn('flex min-w-0 flex-1 flex-col', isMessages ? 'h-dvh max-h-dvh min-h-0 overflow-clip' : 'min-h-dvh')}>
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface-raised/90 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface-raised/90 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
           <div>
             <p className="font-display text-base font-semibold uppercase tracking-[0.06em] text-ink">
               Britton Field
@@ -233,7 +233,7 @@ export function AppShell() {
               className="absolute inset-0 bg-black/60 animate-fade-in"
               onClick={() => setMenuOpen(false)}
             />
-            <div className="absolute right-0 top-0 flex h-full w-72 flex-col border-l border-gold-line/25 bg-charcoal text-white shadow-2xl animate-fade-up">
+            <div className="absolute right-0 top-0 flex h-full w-72 flex-col border-l border-gold-line/25 bg-charcoal pt-[env(safe-area-inset-top)] text-white shadow-2xl animate-fade-up">
               <div className="flex items-center justify-between border-b border-gold-line/25 px-4 py-4">
                 <div>
                   <p className="font-display font-semibold uppercase tracking-wide">Menu</p>

@@ -59,7 +59,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-surface">
+    <div className="relative flex min-h-dvh flex-col bg-surface pt-[env(safe-area-inset-top)]">
       <div
         className="pointer-events-none absolute inset-0 opacity-90"
         style={{
