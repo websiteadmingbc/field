@@ -351,7 +351,9 @@ export function AppShell() {
                         <span className="absolute right-1 top-0 h-2 w-2 rounded-full bg-teal-fill" />
                       )}
                       {item.to === '/messages' && messageUnread > 0 && (
-                        <span className="absolute right-1 top-0 h-2 w-2 rounded-full bg-teal-fill" />
+                        <span className="absolute right-0.5 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-teal-fill px-1 text-[10px] font-bold text-on-teal">
+                          {messageUnread}
+                        </span>
                       )}
                     </>
                   )

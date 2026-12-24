@@ -370,13 +370,13 @@ export function MessagesPage() {
 
       <div
         className={cn(
-          'grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-clip rounded-md border border-border bg-surface-raised lg:grid-cols-[20rem_1fr]',
+          'grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-clip rounded-md border border-border bg-surface-raised lg:grid-cols-[20rem_1fr]',
           composing && 'hidden',
         )}
       >
         <aside
           className={cn(
-            'min-h-0 flex-col border-border lg:flex lg:border-r',
+            'min-h-0 min-w-0 flex-col border-border lg:flex lg:border-r',
             selectedId ? 'hidden lg:flex' : 'flex',
           )}
         >
@@ -420,20 +420,28 @@ export function MessagesPage() {
               />
             </div>
           ) : (
-            <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
+            <ul className="min-h-0 min-w-0 flex-1 divide-y divide-border overflow-y-auto">
               {visible.map((conversation) => (
-                <li key={conversation.id}>
+                <li key={conversation.id} className="min-w-0">
                   <button
                     type="button"
                     onClick={() => setParams({ c: conversation.id })}
                     className={cn(
-                      'flex w-full flex-col gap-1 px-4 py-3 text-left transition hover:bg-teal-soft/30',
+                      'flex w-full min-w-0 flex-col gap-1 px-4 py-3 text-left transition hover:bg-teal-soft/30',
                       selectedId === conversation.id && 'bg-teal-soft/40',
+                      conversation.unreadCount > 0 && 'bg-teal-soft/20',
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-semibold text-ink">{conversation.title}</p>
-                      <span className="flex items-center gap-1.5">
+                    <div className="flex min-w-0 items-center justify-between gap-2">
+                      <p
+                        className={cn(
+                          'min-w-0 flex-1 truncate text-sm text-ink',
+                          conversation.unreadCount > 0 ? 'font-bold' : 'font-semibold',
+                        )}
+                      >
+                        {conversation.title}
+                      </p>
+                      <span className="flex shrink-0 items-center gap-1.5">
                         <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
                           {kindLabel(conversation.kind)}
                         </span>
@@ -444,8 +452,8 @@ export function MessagesPage() {
                         )}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-xs text-ink-muted">
+                    <div className="flex min-w-0 items-center justify-between gap-2">
+                      <p className="min-w-0 flex-1 truncate text-xs text-ink-muted">
                         {messagePreview(conversation.lastMessage) || conversation.subtitle}
                       </p>
                       {isOffice && conversation.otherUserId && (
