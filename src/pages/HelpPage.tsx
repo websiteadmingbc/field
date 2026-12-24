@@ -79,7 +79,7 @@ const SECTIONS: HelpSection[] = [
       'On the iPhone, open Safari. Go to field.greatbrittongc.com and sign in.',
       'Tap the Share button at the bottom of Safari. It looks like a square with an arrow pointing up.',
       'Scroll the Share menu and tap Add to Home Screen.',
-      'Leave the name as Britton Field, then tap Add. A Britton Field icon appears on the Home Screen.',
+      'Leave the name as Britton Field, then tap Add. A hammer icon appears on the Home Screen.',
       'Close Safari. Open Britton Field from that new Home Screen icon, not from the Safari tab.',
       'Open Messages. In Message alerts, tap Enable alerts.',
       'When iPhone asks to allow notifications, tap Allow.',
@@ -87,6 +87,7 @@ const SECTIONS: HelpSection[] = [
     ],
     tips: [
       'Use Safari for this. Other iPhone browsers may not offer Add to Home Screen the same way.',
+      'If Britton Field is already on the Home Screen, delete that icon and add it again to get the hammer icon.',
       'A Safari tab cannot receive message notifications. The Home Screen icon is required.',
       'If alerts were blocked, open iPhone Settings → Notifications → Britton Field and allow notifications, then open the Home Screen app again.',
       'Leave Britton Field running on the phone. If you shut it down, message notifications may not arrive.',
