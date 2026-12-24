@@ -430,14 +430,21 @@ const SECTIONS: HelpSection[] = [
 ]
 
 export function HelpPage() {
-  const { profile } = useAuth()
+  const { profile, isOffice } = useAuth()
   const showAdmin = canAccessAdminConsole(profile?.app_role)
   const location = useLocation()
   const [activeId, setActiveId] = useState('getting-started')
 
   const sections = useMemo(
-    () => SECTIONS.filter((s) => !s.adminOnly || showAdmin),
-    [showAdmin],
+    () =>
+      SECTIONS.filter((s) => !s.adminOnly || showAdmin).map((section) => {
+        if (!isOffice || section.id !== 'today-dashboard' || !section.related) return section
+        return {
+          ...section,
+          related: section.related.filter((link) => link.to !== '/'),
+        }
+      }),
+    [isOffice, showAdmin],
   )
 
   useEffect(() => {

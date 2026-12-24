@@ -61,9 +61,6 @@ export function AppShell() {
       { to: '/help', label: 'Help', icon: CircleHelp },
       { to: '/privacy', label: 'Privacy', icon: Shield },
     ]
-    if (isOffice && !field.some((i) => i.to === '/')) {
-      field.splice(1, 0, { to: '/', label: 'Today', icon: Home, end: true })
-    }
     return field
   }, [isOffice, showAdmin])
 
