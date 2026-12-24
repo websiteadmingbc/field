@@ -233,14 +233,19 @@ export function MessagesPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-4 lg:gap-6">
-      <header className="flex shrink-0 flex-wrap items-end justify-between gap-3 animate-fade-up">
-        <div>
+      <header className="flex shrink-0 items-center justify-between gap-3 animate-fade-up lg:items-end">
+        <div className="min-w-0">
           <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Messages</h1>
-          <p className="mt-1 text-ink-muted">
+          <p className="mt-1 hidden text-ink-muted lg:block">
             Start a group chat, message one person, or open a job chat.
           </p>
         </div>
-        <Button type="button" size="sm" onClick={() => setComposing((open) => !open)}>
+        <Button
+          type="button"
+          size="sm"
+          className="shrink-0"
+          onClick={() => setComposing((open) => !open)}
+        >
           <Plus className="h-4 w-4" />
           New
         </Button>
