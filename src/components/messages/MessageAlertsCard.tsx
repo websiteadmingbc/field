@@ -11,7 +11,7 @@ import {
   type PushSupport,
 } from '../../lib/push'
 
-export function MessageAlertsCard() {
+export function MessageAlertsCard({ onOpenSettings }: { onOpenSettings: () => void }) {
   const { configured, session } = useAuth()
   const [support, setSupport] = useState<PushSupport | null>(null)
   const [busy, setBusy] = useState(false)
@@ -32,7 +32,7 @@ export function MessageAlertsCard() {
     }
   }, [configured, session])
 
-  if (!configured || !session || !support || support === 'unsupported') return null
+  if (!configured || !session || !support) return null
 
   async function refresh() {
     setSupport(await getPushSupport())
@@ -98,6 +98,9 @@ export function MessageAlertsCard() {
             Turn off
           </Button>
         )}
+        <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={onOpenSettings}>
+          Hours
+        </Button>
       </div>
       {helper && <p className="mt-1.5 text-right text-sm text-ink-muted">{helper}</p>}
       {error && <p className="mt-2 text-right text-sm text-rose">{error}</p>}

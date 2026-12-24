@@ -875,6 +875,23 @@ export interface Database {
         }
         Update: Partial<Database['public']['Tables']['message_push_deliveries']['Insert']>
       }
+      message_notification_preferences: {
+        Row: {
+          user_id: string
+          timezone: string
+          schedule_enabled: boolean
+          days: Json
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          timezone?: string
+          schedule_enabled?: boolean
+          days?: Json
+          updated_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['message_notification_preferences']['Insert']>
+      }
       personnel_activity_log: {
         Row: {
           id: string

@@ -83,6 +83,7 @@ const SECTIONS: HelpSection[] = [
       'Close Safari. Open Britton Field from that new Home Screen icon, not from the Safari tab.',
       'Open Messages. In Message alerts, tap Enable alerts.',
       'When iPhone asks to allow notifications, tap Allow.',
+      'Tap Hours if you want alerts only on certain days or between certain times. Messages still arrive in the app during quiet hours.',
       'Keep Britton Field active on the phone. Do not shut the app down, so you receive a notification when a message is sent to you.',
     ],
     tips: [
@@ -91,6 +92,7 @@ const SECTIONS: HelpSection[] = [
       'A Safari tab cannot receive message notifications. The Home Screen icon is required.',
       'If alerts were blocked, open iPhone Settings → Notifications → Britton Field and allow notifications, then open the Home Screen app again.',
       'Leave Britton Field running on the phone. If you shut it down, message notifications may not arrive.',
+      'Hours uses Pacific Time unless you change the time zone on that screen.',
     ],
     related: [
       { label: 'Messages', to: '/messages' },
@@ -184,6 +186,7 @@ const SECTIONS: HelpSection[] = [
       'To include a document, tap the paperclip, choose the file, then send. You can send a document with or without a written message.',
       'Each message shows the sender’s initials so you can see who wrote it.',
       'On iPhone, follow iPhone Home bookmark: add the Home Screen icon from Safari, open that icon, then tap Enable alerts on Messages.',
+      'Tap Hours on Message alerts to choose the days and times when notifications can appear. Messages still show in the app during quiet hours.',
     ],
     tips: [
       'The line under each conversation says who can see it.',
@@ -191,6 +194,7 @@ const SECTIONS: HelpSection[] = [
       'Office roles can see who currently has the app open. Crew do not see online status.',
       'iPhone message alerts work from the Home Screen app. A Safari tab cannot receive them.',
       'Documents in a chat are visible to everyone who can open that conversation.',
+      'Notification hours use Pacific Time unless you change the time zone in Hours.',
     ],
     related: [
       { label: 'Messages', to: '/messages' },

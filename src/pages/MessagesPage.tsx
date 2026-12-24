@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Archive, ArchiveRestore, MessageSquare, Pencil, Plus, Users } from 'lucide-react'
 import { MessageAlertsCard } from '../components/messages/MessageAlertsCard'
+import { MessageNotificationSettings } from '../components/messages/MessageNotificationSettings'
 import { MessageThread } from '../components/messages/MessageThread'
 import { OnlineDot } from '../components/OnlineDot'
 import { Button } from '../components/ui/Button'
@@ -39,6 +40,7 @@ export function MessagesPage() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [composing, setComposing] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [peopleQuery, setPeopleQuery] = useState('')
   const [opening, setOpening] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
@@ -244,7 +246,10 @@ export function MessagesPage() {
           type="button"
           size="sm"
           className="shrink-0"
-          onClick={() => setComposing((open) => !open)}
+          onClick={() => {
+            setSettingsOpen(false)
+            setComposing((open) => !open)
+          }}
         >
           <Plus className="h-4 w-4" />
           New
@@ -255,7 +260,13 @@ export function MessagesPage() {
         <Card className="shrink-0 p-4 text-sm text-ink-muted">{error ?? openError}</Card>
       )}
 
-      {!selectedId && !composing && <MessageAlertsCard />}
+      {!selectedId && !composing && !settingsOpen && (
+        <MessageAlertsCard onOpenSettings={() => setSettingsOpen(true)} />
+      )}
+
+      {settingsOpen && (
+        <MessageNotificationSettings onClose={() => setSettingsOpen(false)} />
+      )}
 
       {composing && (
         <Card className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5 animate-fade-up">
@@ -376,7 +387,7 @@ export function MessagesPage() {
       <div
         className={cn(
           'grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-clip rounded-md border border-border bg-surface-raised lg:grid-cols-[20rem_1fr]',
-          composing && 'hidden',
+          (composing || settingsOpen) && 'hidden',
         )}
       >
         <aside
