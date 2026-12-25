@@ -1,0 +1,73 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { EMOJI_CATEGORIES, loadRecentEmojis, rememberEmoji } from '../../lib/emojis'
+import { cn } from '../../lib/utils'
+
+interface Props {
+  onPick: (emoji: string) => void
+}
+
+export function EmojiPicker({ onPick }: Props) {
+  const [recent, setRecent] = useState<string[]>(() => loadRecentEmojis())
+  const [categoryId, setCategoryId] = useState<string>(recent.length > 0 ? 'recent' : 'smileys')
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  const categories = useMemo(() => {
+    const items: Array<{ id: string; label: string; emojis: readonly string[] }> = []
+    if (recent.length > 0) items.push({ id: 'recent', label: 'Recent', emojis: recent })
+    items.push(...EMOJI_CATEGORIES)
+    return items
+  }, [recent])
+
+  const active = categories.find((item) => item.id === categoryId) ?? categories[0]
+
+  useEffect(() => {
+    if (!categories.some((item) => item.id === categoryId)) {
+      setCategoryId(categories[0]?.id ?? 'smileys')
+    }
+  }, [categories, categoryId])
+
+  function pick(emoji: string) {
+    setRecent(rememberEmoji(emoji))
+    onPick(emoji)
+  }
+
+  return (
+    <div
+      ref={rootRef}
+      className="mb-2 rounded-md border border-border bg-surface p-2"
+      role="dialog"
+      aria-label="Emoji picker"
+    >
+      <div className="mb-2 flex gap-1 overflow-x-auto pb-1">
+        {categories.map((category) => (
+          <button
+            key={category.id}
+            type="button"
+            onClick={() => setCategoryId(category.id)}
+            className={cn(
+              'shrink-0 rounded-md px-2 py-1 text-[11px] font-semibold uppercase tracking-wide',
+              category.id === active?.id
+                ? 'bg-teal-fill text-on-teal'
+                : 'bg-surface-raised text-ink-muted hover:text-ink',
+            )}
+          >
+            {category.label}
+          </button>
+        ))}
+      </div>
+      <div className="grid max-h-44 grid-cols-8 gap-1 overflow-y-auto sm:grid-cols-10">
+        {(active?.emojis ?? []).map((emoji) => (
+          <button
+            key={`${active?.id}-${emoji}`}
+            type="button"
+            aria-label={`Insert ${emoji}`}
+            onClick={() => pick(emoji)}
+            className="flex h-9 items-center justify-center rounded-md text-xl hover:bg-teal-soft"
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}

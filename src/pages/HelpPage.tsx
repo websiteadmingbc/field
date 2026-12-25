@@ -184,6 +184,7 @@ const SECTIONS: HelpSection[] = [
       'Only the person who started a direct or group conversation can archive it. Anyone who can open a job can archive that job chat from Messages. Open Archived to find those threads, then restore them or wait for a new message.',
       'Unread counts appear on Messages until you open the thread.',
       'To include a document, tap the paperclip, choose the file, then send. You can send a document with or without a written message.',
+      'Tap the smile button to add an emoji to a message. You can also type or paste emojis from the keyboard.',
       'Each message shows the sender’s initials so you can see who wrote it.',
       'On iPhone, follow iPhone Home bookmark: add the Home Screen icon from Safari, open that icon, then tap Enable alerts on Messages.',
       'Tap Hours on Message alerts to choose the days and times when notifications can appear. Messages still show in the app during quiet hours.',

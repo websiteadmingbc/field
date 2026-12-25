@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { FileText, Paperclip, Send, X } from 'lucide-react'
+import { FileText, Paperclip, Send, Smile, X } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { useApp } from '../../context/AppContext'
 import { useMessaging } from '../../context/MessagingContext'
@@ -7,6 +7,7 @@ import { formatFileSize } from '../../types/documents'
 import { getMessageAttachmentUrl, MESSAGE_ATTACHMENT_ACCEPT, MAX_MESSAGE_ATTACHMENTS, validateMessageFiles } from '../../lib/supabase/messaging'
 import type { MessageAttachment } from '../../types'
 import { cn, formatDateTime } from '../../lib/utils'
+import { EmojiPicker } from './EmojiPicker'
 
 export function MessageThread({
   conversationId,
@@ -24,8 +25,11 @@ export function MessageThread({
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [openingId, setOpeningId] = useState<string | null>(null)
+  const [emojiOpen, setEmojiOpen] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const draftRef = useRef<HTMLTextAreaElement>(null)
+  const composerRef = useRef<HTMLFormElement>(null)
   const messages = conversationId ? messagesFor(conversationId) : []
 
   useEffect(() => {
@@ -38,6 +42,40 @@ export function MessageThread({
     if (!list) return
     list.scrollTop = list.scrollHeight
   }, [messages.length, conversationId])
+
+  useEffect(() => {
+    setEmojiOpen(false)
+  }, [conversationId])
+
+  useEffect(() => {
+    if (!emojiOpen) return
+    function onPointerDown(event: PointerEvent) {
+      if (!composerRef.current?.contains(event.target as Node)) setEmojiOpen(false)
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setEmojiOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [emojiOpen])
+
+  function insertEmoji(emoji: string) {
+    const field = draftRef.current
+    const start = field?.selectionStart ?? draft.length
+    const end = field?.selectionEnd ?? draft.length
+    const next = `${draft.slice(0, start)}${emoji}${draft.slice(end)}`
+    if (next.length > 4000) return
+    setDraft(next)
+    requestAnimationFrame(() => {
+      const cursor = start + emoji.length
+      field?.focus()
+      field?.setSelectionRange(cursor, cursor)
+    })
+  }
 
   function addFiles(list: FileList | null) {
     if (!list || list.length === 0) return
@@ -78,6 +116,7 @@ export function MessageThread({
       await sendMessage(conversationId, draft, files)
       setDraft('')
       setFiles([])
+      setEmojiOpen(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send message')
     } finally {
@@ -162,10 +201,12 @@ export function MessageThread({
       </div>
 
       <form
+        ref={composerRef}
         onSubmit={(event) => void handleSubmit(event)}
         className="sticky bottom-0 z-10 shrink-0 border-t border-border bg-surface-raised p-3"
       >
         {error && <p className="mb-2 text-sm text-rose">{error}</p>}
+        {emojiOpen && <EmojiPicker onPick={insertEmoji} />}
         {files.length > 0 && (
           <ul className="mb-2 flex flex-wrap gap-2">
             {files.map((file, index) => (
@@ -211,7 +252,20 @@ export function MessageThread({
           >
             <Paperclip className="h-4 w-4" />
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            className="h-11 shrink-0 px-3"
+            disabled={sending}
+            aria-label="Add emoji"
+            aria-expanded={emojiOpen}
+            onClick={() => setEmojiOpen((open) => !open)}
+          >
+            <Smile className="h-4 w-4" />
+          </Button>
           <textarea
+            ref={draftRef}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
