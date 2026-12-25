@@ -139,6 +139,23 @@ export function statusTone(status: JobStatus): string {
   }
 }
 
+export function splitEmojiText(text: string): Array<{ emoji: boolean; value: string }> {
+  const graphemes =
+    typeof Intl !== 'undefined' && 'Segmenter' in Intl
+      ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map(
+          (part) => part.segment,
+        )
+      : Array.from(text)
+  const parts: Array<{ emoji: boolean; value: string }> = []
+  for (const grapheme of graphemes) {
+    const emoji = /\p{Extended_Pictographic}/u.test(grapheme)
+    const last = parts[parts.length - 1]
+    if (last && last.emoji === emoji) last.value += grapheme
+    else parts.push({ emoji, value: grapheme })
+  }
+  return parts
+}
+
 export function messagePreview(message: { body: string; attachments?: Array<{ fileName: string }> } | null | undefined): string {
   if (!message) return ''
   const text = message.body.trim()

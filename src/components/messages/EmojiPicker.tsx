@@ -55,16 +55,16 @@ export function EmojiPicker({ onPick }: Props) {
           </button>
         ))}
       </div>
-      <div className="grid max-h-44 grid-cols-8 gap-1 overflow-y-auto sm:grid-cols-10">
+      <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto sm:grid-cols-8">
         {(active?.emojis ?? []).map((emoji) => (
           <button
             key={`${active?.id}-${emoji}`}
             type="button"
             aria-label={`Insert ${emoji}`}
             onClick={() => pick(emoji)}
-            className="flex h-9 items-center justify-center rounded-md text-xl hover:bg-teal-soft"
+            className="flex h-12 items-center justify-center rounded-md hover:bg-teal-soft"
           >
-            {emoji}
+            <span className="text-[2rem] leading-none">{emoji}</span>
           </button>
         ))}
       </div>

@@ -6,7 +6,7 @@ import { useMessaging } from '../../context/MessagingContext'
 import { formatFileSize } from '../../types/documents'
 import { getMessageAttachmentUrl, MESSAGE_ATTACHMENT_ACCEPT, MAX_MESSAGE_ATTACHMENTS, validateMessageFiles } from '../../lib/supabase/messaging'
 import type { MessageAttachment } from '../../types'
-import { cn, formatDateTime } from '../../lib/utils'
+import { cn, formatDateTime, splitEmojiText } from '../../lib/utils'
 import { EmojiPicker } from './EmojiPicker'
 
 export function MessageThread({
@@ -163,9 +163,7 @@ export function MessageThread({
                       {senderName}
                     </p>
                   )}
-                  {message.body && (
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.body}</p>
-                  )}
+                  {message.body && <MessageBody text={message.body} />}
                   {message.attachments.length > 0 && (
                     <div className={cn('space-y-1.5', message.body && 'mt-2')}>
                       {message.attachments.map((attachment) => (
@@ -294,6 +292,22 @@ export function MessageThread({
         </div>
       </form>
     </div>
+  )
+}
+
+function MessageBody({ text }: { text: string }) {
+  return (
+    <p className="whitespace-pre-wrap text-sm leading-relaxed">
+      {splitEmojiText(text).map((part, index) =>
+        part.emoji ? (
+          <span key={`${part.value}-${index}`} className="text-[2em] leading-none">
+            {part.value}
+          </span>
+        ) : (
+          <span key={`${part.value}-${index}`}>{part.value}</span>
+        ),
+      )}
+    </p>
   )
 }
 
