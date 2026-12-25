@@ -153,7 +153,9 @@ export function MessageThread({
                 <div
                   className={cn(
                     'max-w-[min(85%,calc(100%-2.5rem))] rounded-2xl px-3.5 py-2.5',
-                    mine ? 'bg-teal-fill text-on-teal' : 'bg-surface text-ink',
+                    mine
+                      ? 'border border-gold-line bg-charcoal-light text-white'
+                      : 'bg-surface text-ink',
                   )}
                 >
                   {!mine && (
@@ -174,7 +176,7 @@ export function MessageThread({
                           disabled={openingId === attachment.id}
                           className={cn(
                             'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs',
-                            mine ? 'bg-black/10 hover:bg-black/15' : 'bg-surface-raised hover:bg-surface',
+                            mine ? 'bg-white/10 hover:bg-white/15' : 'bg-surface-raised hover:bg-surface',
                           )}
                         >
                           <FileText className="h-3.5 w-3.5 shrink-0" />
@@ -187,7 +189,7 @@ export function MessageThread({
                   <p
                     className={cn(
                       'mt-1 text-[11px]',
-                      mine ? 'text-on-teal/70' : 'text-ink-subtle',
+                      mine ? 'text-white/70' : 'text-ink-subtle',
                     )}
                   >
                     {formatDateTime(message.createdAt)}
