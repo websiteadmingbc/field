@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ExternalLink, FileText, Plus } from 'lucide-react'
+import { ArrowLeft, ExternalLink, FileText, Plus, Trash2 } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Card, SectionHeader } from '../components/ui/Card'
 import { useApp } from '../context/AppContext'
@@ -9,6 +9,7 @@ import { listEstimates } from '../lib/supabase/billing'
 import { isSupabaseConfigured } from '../lib/supabase/client'
 import {
   addCrmActivity,
+  deleteCrmActivity,
   ensureCrmLeadForJob,
   followUpState,
   getCrmLead,
@@ -179,6 +180,20 @@ export function CrmLeadPage() {
       setActivities(await listCrmActivities(lead.id))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add activity')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function onDeleteActivity(activityId: string) {
+    if (!lead || !confirm('Delete this activity?')) return
+    setSaving(true)
+    setError(null)
+    try {
+      await deleteCrmActivity(activityId)
+      setActivities(await listCrmActivities(lead.id))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete activity')
     } finally {
       setSaving(false)
     }
@@ -431,13 +446,26 @@ export function CrmLeadPage() {
             <p className="text-sm text-ink-muted">No activity yet.</p>
           ) : (
             activities.map((item) => (
-              <div key={item.id} className="rounded-xl border border-border px-3 py-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-teal">
-                  {CRM_ACTIVITY_LABELS[item.kind]}
-                  {item.authorId ? ` · ${namesById[item.authorId] ?? 'Team'}` : ''}
-                </p>
-                <p className="mt-1 text-sm text-ink">{item.body}</p>
-                <p className="mt-1 text-xs text-ink-muted">{formatDateTime(item.createdAt)}</p>
+              <div key={item.id} className="flex items-start gap-3 rounded-xl border border-border px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-teal">
+                    {CRM_ACTIVITY_LABELS[item.kind]}
+                    {item.authorId ? ` · ${namesById[item.authorId] ?? 'Team'}` : ''}
+                  </p>
+                  <p className="mt-1 text-sm text-ink">{item.body}</p>
+                  <p className="mt-1 text-xs text-ink-muted">{formatDateTime(item.createdAt)}</p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="danger"
+                  disabled={saving}
+                  onClick={() => void onDeleteActivity(item.id)}
+                  aria-label="Delete activity"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete
+                </Button>
               </div>
             ))
           )}

@@ -305,6 +305,20 @@ export async function addCrmActivity(input: {
   return mapActivity(data as ActivityRow)
 }
 
+export async function deleteCrmActivity(id: string): Promise<void> {
+  if (!isSupabaseConfigured()) {
+    const store = loadDemo()
+    store.activities = store.activities.filter((item) => item.id !== id)
+    saveDemo(store)
+    return
+  }
+
+  const supabase = getSupabase()
+  if (!supabase) throw new Error('Supabase not configured')
+  const { error } = await supabase.from('crm_activities').delete().eq('id', id)
+  if (error) throw error
+}
+
 export async function createCrmProspect(
   input: CreateCrmProspectInput,
   createdBy: string | null,

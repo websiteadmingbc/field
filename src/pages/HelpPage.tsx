@@ -147,13 +147,14 @@ const SECTIONS: HelpSection[] = [
       'Existing NEW Prospect jobs appear automatically. Tap New prospect to create a job and add it to the pipeline.',
       'Open a lead to set the stage, assign a salesperson, and schedule the next follow-up.',
       'Add microsite URL, slug, headline, summary, and notes. Mark Published when the prospect page is live.',
-      'Create or open estimates from the lead. Convert to invoice stays in Operations billing.',
-      'Log calls, visits, and notes on the activity list.',
+      'Create or open estimates from the lead. On the estimate, tap Import to load line items from a PDF, spreadsheet, or text file. Convert to invoice stays in Operations billing.',
+      'Log calls, visits, and notes on the activity list. Tap Delete on a card to remove it.',
     ],
     tips: [
       'Follow-ups due today or overdue show on the CRM Follow-ups filter.',
       'Winning a prospect moves the job from NEW Prospect to Scheduled.',
       'CRM is available to Owner/Admin, General Manager, Operations Manager, Estimator, Office Manager, and Project Manager.',
+      'PDF estimate import needs a text PDF. Scanned image PDFs will not import.',
     ],
     related: [
       { label: 'CRM', to: '/crm' },

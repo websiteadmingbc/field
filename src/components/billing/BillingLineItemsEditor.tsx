@@ -46,7 +46,7 @@ export function BillingLineItemsEditor({
       const parsed = await parseLineItemsFile(file)
       if (parsed.length === 0) {
         throw new Error(
-          'No line items found. Use columns like Description and Amount/Price (CSV, Excel, JSON, TSV).',
+          'No line items found. Use a PDF estimate, columns like Description and Amount/Price, or numbered scope lines.',
         )
       }
       const drafts = importedToLineDrafts(parsed)
@@ -106,8 +106,8 @@ export function BillingLineItemsEditor({
         </div>
       </div>
       <p className="text-xs text-ink-subtle">
-        Import CSV, TSV, TXT, Excel (.xlsx/.xls), ODS, JSON, or scope prose like “1. Demolition:
-        $6,099.50”.
+        Import PDF, CSV, TSV, TXT, Excel (.xlsx/.xls), ODS, JSON, or scope prose like “1. Demolition:
+        $6,099.50”. PDF import reads text line items from the estimate.
       </p>
       {importMsg && (
         <p className="rounded-md border border-emerald/30 bg-emerald-soft px-3 py-2 text-xs text-emerald">

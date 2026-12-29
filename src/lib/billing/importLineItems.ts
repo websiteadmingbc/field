@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx'
+import { extractPdfText } from './extractPdfText'
 import { emptyLineDraft, type LineDraft } from './lineDrafts'
 
 export type ImportedLine = {
@@ -269,9 +270,98 @@ function sheetToObjects(workbook: XLSX.WorkBook): Record<string, unknown>[] {
   })
 }
 
+const MONEY_RE = String.raw`\$?\s*[\d,]+(?:\.\d{1,2})?`
+
+function parseEstimateTableRow(line: string): ImportedLine | null {
+  const match = line.match(
+    new RegExp(`^(.*?)\\s+([\\d,.]+)\\s+(\\S+)\\s+(${MONEY_RE})\\s+(${MONEY_RE})$`),
+  )
+  if (!match) return null
+  const description = match[1].trim()
+  const quantity = parseQty(match[2])
+  const unit = match[3].trim()
+  const unitPrice = parseMoney(match[4])
+  if (!description || quantity == null || unitPrice == null) return null
+  if (/^(description|qty|quantity|unit|rate|amount)$/i.test(description)) return null
+  return {
+    description,
+    quantity: quantity === 0 ? 1 : quantity,
+    unit: unit || 'ea',
+    unitPrice,
+  }
+}
+
+function parseEstimateTable(text: string): ImportedLine[] {
+  const lines = normalizeNewlines(text)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+
+  const headerIndex = lines.findIndex(
+    (line) =>
+      /description/i.test(line) &&
+      /(qty|quantity)/i.test(line) &&
+      /(rate|price|amount)/i.test(line),
+  )
+  if (headerIndex < 0) return []
+
+  const out: ImportedLine[] = []
+  let pending = ''
+  for (const line of lines.slice(headerIndex + 1)) {
+    if (/^(subtotal|tax\b|total\b|payment\s*schedule|warranty|notes?)\b/i.test(line)) break
+    const candidate = pending ? `${pending} ${line}` : line
+    const parsed = parseEstimateTableRow(candidate)
+    if (parsed) {
+      out.push(parsed)
+      pending = ''
+      continue
+    }
+    pending = candidate
+  }
+  return out
+}
+
+function parseImportedText(text: string): ImportedLine[] {
+  if (!text.trim()) throw new Error('File is empty.')
+
+  const table = parseEstimateTable(text)
+  if (table.length > 0) return table
+
+  if (looksLikeProseItemized(text)) {
+    const prose = parseProseItemized(text)
+    if (prose.length > 0) return prose
+  }
+
+  const delimiter = detectDelimiter(text)
+  const delimited = rowsFromObjects(parseDelimited(text, delimiter))
+  if (delimited.length > 0) return delimited
+
+  const loose = parseProseItemized(
+    normalizeNewlines(text)
+      .split('\n')
+      .map((l) => (/^\d+\./.test(l.trim()) ? l : l.replace(/^(\s*)/, '$11. ')))
+      .join('\n'),
+  )
+  if (loose.length > 0) return loose
+
+  throw new Error(
+    'No line items found. Use a PDF estimate table, columns like Description and Amount/Price, or numbered scope lines like “1. Demolition: $6,099.50”.',
+  )
+}
+
 export async function parseLineItemsFile(file: File): Promise<ImportedLine[]> {
   const name = file.name.toLowerCase()
   const type = (file.type || '').toLowerCase()
+
+  if (name.endsWith('.pdf') || type === 'application/pdf') {
+    const text = await extractPdfText(file)
+    if (!text.trim()) {
+      throw new Error(
+        'This PDF has no readable text. Use a text PDF, or import CSV, Excel, or JSON instead.',
+      )
+    }
+    return parseImportedText(text)
+  }
 
   if (
     name.endsWith('.xlsx') ||
@@ -301,29 +391,11 @@ export async function parseLineItemsFile(file: File): Promise<ImportedLine[]> {
 
   // CSV / TSV / TXT / prose scope lists / anything text-like
   const text = await file.text()
-  if (!text.trim()) throw new Error('File is empty.')
-
-  if (looksLikeProseItemized(text)) {
-    const prose = parseProseItemized(text)
-    if (prose.length > 0) return prose
+  if (name.endsWith('.tsv') && text.trim()) {
+    const delimited = rowsFromObjects(parseDelimited(text, '\t'))
+    if (delimited.length > 0) return delimited
   }
-
-  const delimiter = name.endsWith('.tsv') ? '\t' : detectDelimiter(text)
-  const delimited = rowsFromObjects(parseDelimited(text, delimiter))
-  if (delimited.length > 0) return delimited
-
-  // Last resort: scan any "Label: $1,234.56" lines (non-numbered)
-  const loose = parseProseItemized(
-    normalizeNewlines(text)
-      .split('\n')
-      .map((l) => (/^\d+\./.test(l.trim()) ? l : l.replace(/^(\s*)/, '$11. ')))
-      .join('\n'),
-  )
-  if (loose.length > 0) return loose
-
-  throw new Error(
-    'No line items found. Use columns like Description and Amount/Price, or numbered scope lines like “1. Demolition: $6,099.50”.',
-  )
+  return parseImportedText(text)
 }
 
 export function importedToLineDrafts(items: ImportedLine[]): LineDraft[] {
@@ -338,4 +410,4 @@ export function importedToLineDrafts(items: ImportedLine[]): LineDraft[] {
 }
 
 export const LINE_ITEM_IMPORT_ACCEPT =
-  '.csv,.tsv,.txt,.json,.xlsx,.xls,.ods,text/csv,text/tab-separated-values,application/json,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  '.csv,.tsv,.txt,.json,.xlsx,.xls,.ods,.pdf,text/csv,text/tab-separated-values,application/json,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
