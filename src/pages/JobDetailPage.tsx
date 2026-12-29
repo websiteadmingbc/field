@@ -33,6 +33,7 @@ import {
   canPinJobDocuments,
   canPurgeDocuments,
   canSetDocumentLegalHold,
+  canAccessCrm,
   canUploadJobSubmittals,
   canViewCustomerCommunication,
 } from '../types/auth'
@@ -96,6 +97,7 @@ export function JobDetailPage() {
   const holdDocs = canSetDocumentLegalHold(profile?.app_role)
   const uploadSubmittals = canUploadJobSubmittals(profile?.app_role)
   const pinDocs = canPinJobDocuments(profile?.app_role)
+  const showCrm = canAccessCrm(profile?.app_role)
   const job = getJob(jobId ?? '')
 
   async function handleStatusChange(next: JobStatus) {
@@ -217,6 +219,13 @@ export function JobDetailPage() {
           </div>
           <div className="flex flex-col items-end gap-2">
             <StatusBadge status={job.status} />
+            {showCrm && job.status === 'prospect' && (
+              <Link to={`/crm/jobs/${job.id}`}>
+                <Button type="button" size="sm" variant="outline">
+                  Open in CRM
+                </Button>
+              </Link>
+            )}
             <select
               value={job.status}
               onChange={(e) => void handleStatusChange(e.target.value as JobStatus)}

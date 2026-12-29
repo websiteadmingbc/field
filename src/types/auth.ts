@@ -121,6 +121,20 @@ export function canManageBilling(role: AppRole | null | undefined): boolean {
   return canAccessAdminConsole(role)
 }
 
+const CRM_ROLES: AppRole[] = [
+  'admin',
+  'general_manager',
+  'operations_manager',
+  'estimator',
+  'office_manager',
+  'project_manager',
+]
+
+/** Sales / office roles that can run the simplified CRM pipeline. */
+export function canAccessCrm(role: AppRole | null | undefined): boolean {
+  return !!role && CRM_ROLES.includes(role)
+}
+
 const SUPERVISOR_PLUS_ROLES: AppRole[] = [
   'admin',
   'general_manager',

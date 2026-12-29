@@ -6,6 +6,7 @@ import { PresenceProvider } from './context/PresenceContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { RequireAdmin } from './components/auth/RequireAdmin'
 import { RequireAuth } from './components/auth/RequireAuth'
+import { RequireCrm } from './components/auth/RequireCrm'
 import { AppShell } from './components/layout/AppShell'
 import { AuthCallbackPage } from './pages/AuthCallbackPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -20,6 +21,8 @@ import { PhotosPage } from './pages/PhotosPage'
 import { HelpPage } from './pages/HelpPage'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { CustomersPage } from './pages/CustomersPage'
+import { CrmLeadPage } from './pages/CrmLeadPage'
+import { CrmPage } from './pages/CrmPage'
 import { TeamPage } from './pages/TeamPage'
 import { AdminAskFieldPage } from './pages/admin/AdminAskFieldPage'
 import { AdminBillingPage } from './pages/admin/AdminBillingPage'
@@ -56,6 +59,13 @@ export default function App() {
                       <Route path="team" element={<TeamPage />} />
                       <Route path="messages" element={<MessagesPage />} />
                       <Route path="customers" element={<CustomersPage />} />
+                      <Route path="crm" element={<RequireCrm />}>
+                        <Route index element={<CrmPage />} />
+                        <Route path="leads/:leadId" element={<CrmLeadPage />} />
+                        <Route path="jobs/:jobId" element={<CrmLeadPage />} />
+                        <Route path="estimates/new" element={<AdminEstimateFormPage />} />
+                        <Route path="estimates/:estimateId" element={<AdminEstimateFormPage />} />
+                      </Route>
                       <Route path="notifications" element={<NotificationsPage />} />
                       <Route path="help" element={<HelpPage />} />
                       <Route path="privacy" element={<PrivacyPage />} />

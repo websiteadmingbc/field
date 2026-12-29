@@ -15,7 +15,7 @@ import { Button } from '../components/ui/Button'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { usePresence } from '../context/PresenceContext'
-import { canAccessAdminConsole } from '../types/auth'
+import { canAccessAdminConsole, canAccessCrm } from '../types/auth'
 import {
   fetchNoticesForProjects,
   fetchProjects,
@@ -44,6 +44,7 @@ export function DashboardPage() {
   const { data, currentUser } = useApp()
   const { onlineIds } = usePresence()
   const showAdmin = canAccessAdminConsole(profile?.app_role)
+  const showCrm = canAccessCrm(profile?.app_role)
   const onlinePeople = data.contacts
     .filter((contact) => contact.isCrew && onlineIds.has(contact.id))
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -128,6 +129,13 @@ export function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {showCrm && (
+              <Link to="/crm">
+                <Button type="button" size="sm" variant={showAdmin ? 'outline' : 'primary'}>
+                  CRM
+                </Button>
+              </Link>
+            )}
             {showAdmin && (
               <Link to="/admin/people">
                 <Button type="button" size="sm">
@@ -173,12 +181,22 @@ export function DashboardPage() {
         <>
           {prospects.length > 0 && (
             <section className="animate-fade-up stagger-1">
-              <SectionHeader title="NEW Prospect" subtitle="Jobs currently being bid" />
+              <SectionHeader
+                title="NEW Prospect"
+                subtitle="Jobs currently being bid"
+                action={
+                  showCrm ? (
+                    <Link to="/crm" className="text-sm font-semibold text-teal hover:underline">
+                      Open CRM
+                    </Link>
+                  ) : null
+                }
+              />
               <div className="mt-3 space-y-2">
                 {prospects.map((p) => (
                   <Link
                     key={p.id}
-                    to={`/jobs/${p.id}`}
+                    to={showCrm ? `/crm/jobs/${p.id}` : `/jobs/${p.id}`}
                     className="flex items-center gap-3 rounded-2xl border border-gold-line/40 bg-gold-soft/40 px-4 py-3 transition hover:border-gold-line"
                   >
                     <Briefcase className="h-5 w-5 shrink-0 text-gold" />

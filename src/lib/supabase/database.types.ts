@@ -892,6 +892,61 @@ export interface Database {
         }
         Update: Partial<Database['public']['Tables']['message_notification_preferences']['Insert']>
       }
+      crm_leads: {
+        Row: {
+          id: string
+          project_id: string
+          stage: string
+          assigned_to: string | null
+          source: string
+          next_follow_up_at: string | null
+          follow_up_note: string
+          microsite_url: string
+          microsite_slug: string
+          microsite_headline: string
+          microsite_summary: string
+          microsite_notes: string
+          microsite_published: boolean
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          project_id: string
+          stage?: string
+          assigned_to?: string | null
+          source?: string
+          next_follow_up_at?: string | null
+          follow_up_note?: string
+          microsite_url?: string
+          microsite_slug?: string
+          microsite_headline?: string
+          microsite_summary?: string
+          microsite_notes?: string
+          microsite_published?: boolean
+          created_by?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['crm_leads']['Insert']>
+      }
+      crm_activities: {
+        Row: {
+          id: string
+          lead_id: string
+          author_id: string | null
+          kind: string
+          body: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          lead_id: string
+          author_id?: string | null
+          kind?: string
+          body: string
+        }
+        Update: Partial<Database['public']['Tables']['crm_activities']['Insert']>
+      }
       personnel_activity_log: {
         Row: {
           id: string
@@ -947,6 +1002,31 @@ export interface Database {
       }
       peek_next_job_number: {
         Args: Record<string, never>
+        Returns: string
+      }
+      can_access_crm: {
+        Args: Record<string, never>
+        Returns: boolean
+      }
+      ensure_crm_leads_for_prospects: {
+        Args: Record<string, never>
+        Returns: number
+      }
+      create_crm_prospect: {
+        Args: {
+          p_name: string
+          p_client: string
+          p_job_type: string
+          p_address: string
+          p_city: string
+          p_state: string
+          p_zip: string
+          p_contact_name: string
+          p_contact_phone: string
+          p_contact_email: string
+          p_source: string
+          p_assigned_to: string | null
+        }
         Returns: string
       }
     }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Download, Eye, FileOutput, Trash2 } from 'lucide-react'
 import {
   BillingLineItemsEditor,
@@ -30,6 +30,7 @@ import {
   type EstimateStatus,
   type PaymentScheduleItem,
 } from '../../types/billing'
+import { canManageBilling } from '../../types/auth'
 
 const fieldClass =
   'mt-1.5 h-11 w-full rounded-md border border-border bg-surface px-3 text-ink outline-none focus:border-gold-line'
@@ -57,8 +58,13 @@ function EstimateEditor({ estimateId }: { estimateId: string | undefined }) {
   const [search] = useSearchParams()
   const isNew = !estimateId || estimateId === 'new'
   const navigate = useNavigate()
+  const location = useLocation()
   const { data } = useApp()
-  const { session } = useAuth()
+  const { session, profile } = useAuth()
+  const fromCrm = location.pathname.startsWith('/crm')
+  const listPath = fromCrm ? '/crm' : '/admin/billing'
+  const estimatePath = (id: string) => (fromCrm ? `/crm/estimates/${id}` : `/admin/billing/estimates/${id}`)
+  const canConvert = canManageBilling(profile?.app_role)
 
   const [projectId, setProjectId] = useState(search.get('job') ?? '')
   const [title, setTitle] = useState('Estimate')
@@ -175,7 +181,7 @@ function EstimateEditor({ estimateId }: { estimateId: string | undefined }) {
       hydrate(saved)
       setNotice('Estimate saved.')
       if (isNew || estimateId !== saved.id) {
-        navigate(`/admin/billing/estimates/${saved.id}`, { replace: true })
+        navigate(estimatePath(saved.id), { replace: true })
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed')
@@ -190,7 +196,7 @@ function EstimateEditor({ estimateId }: { estimateId: string | undefined }) {
     setSaving(true)
     try {
       await deleteEstimate(id)
-      navigate('/admin/billing')
+      navigate(listPath)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Delete failed')
       setSaving(false)
@@ -257,11 +263,11 @@ function EstimateEditor({ estimateId }: { estimateId: string | undefined }) {
     return (
       <div className="space-y-4">
         <Link
-          to="/admin/billing"
+          to={listPath}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-teal"
         >
           <ArrowLeft className="h-4 w-4" />
-          Estimates
+          {fromCrm ? 'CRM' : 'Estimates'}
         </Link>
         <Card className="space-y-3 p-5">
           <SectionHeader title="Couldn’t open estimate" subtitle={loadError} />
@@ -269,7 +275,7 @@ function EstimateEditor({ estimateId }: { estimateId: string | undefined }) {
             <Button type="button" onClick={() => void load()}>
               Retry
             </Button>
-            <Link to="/admin/billing">
+            <Link to={listPath}>
               <Button type="button" variant="outline">
                 Back to estimates
               </Button>
@@ -285,11 +291,11 @@ function EstimateEditor({ estimateId }: { estimateId: string | undefined }) {
   return (
     <div className="space-y-4">
       <Link
-        to="/admin/billing"
+        to={listPath}
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-teal"
       >
         <ArrowLeft className="h-4 w-4" />
-        Estimates
+        {fromCrm ? 'CRM' : 'Estimates'}
       </Link>
 
       <form onSubmit={(e) => void onSave(e)} className="space-y-4">
@@ -312,16 +318,18 @@ function EstimateEditor({ estimateId }: { estimateId: string | undefined }) {
                     <Download className="h-4 w-4" />
                     Download PDF
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={saving}
-                    onClick={() => void onConvert()}
-                  >
-                    <FileOutput className="h-4 w-4" />
-                    Convert to invoice
-                  </Button>
+                  {canConvert && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={saving}
+                      onClick={() => void onConvert()}
+                    >
+                      <FileOutput className="h-4 w-4" />
+                      Convert to invoice
+                    </Button>
+                  )}
                 </div>
               ) : null
             }

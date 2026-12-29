@@ -53,6 +53,7 @@ export async function resetDemoData(): Promise<AppData> {
   await clearAllPhotoBlobs()
   localStorage.removeItem(STORAGE_KEY)
   localStorage.removeItem('britton-field-photos-seeded')
+  localStorage.removeItem('britton-field-crm')
   const data = createDemoData()
   saveAppData(data)
   await seedDemoPhotoBlobs(data)

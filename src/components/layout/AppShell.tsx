@@ -3,6 +3,7 @@ import {
   Bell,
   Briefcase,
   Building2,
+  Handshake,
   Camera,
   CircleHelp,
   ClipboardList,
@@ -23,7 +24,7 @@ import { useMessaging } from '../../context/MessagingContext'
 import { BrandMark } from '../BrandMark'
 import { ThemeToggle } from '../ThemeToggle'
 import { cn } from '../../lib/utils'
-import { canAccessAdminConsole, isOfficeRole, roleLabel } from '../../types/auth'
+import { canAccessAdminConsole, canAccessCrm, isOfficeRole, roleLabel } from '../../types/auth'
 
 type NavItem = {
   to: string
@@ -39,6 +40,7 @@ export function AppShell() {
   const { configured, profile, signOut, isOffice } = useAuth()
   const { unreadCount: messageUnread, resetDemo: resetDemoMessages } = useMessaging()
   const showAdmin = canAccessAdminConsole(profile?.app_role)
+  const showCrm = !configured || canAccessCrm(profile?.app_role)
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
   const isMessages = location.pathname === '/messages'
@@ -54,6 +56,7 @@ export function AppShell() {
       { to: '/team', label: 'Team', icon: Users },
       { to: '/messages', label: 'Messages', icon: MessageSquare },
       { to: '/customers', label: 'Customers', icon: Building2 },
+      ...(showCrm ? [{ to: '/crm', label: 'CRM', icon: Handshake, activePrefix: '/crm' }] : []),
       { to: '/notifications', label: 'Updates', icon: Bell },
       ...(showAdmin
         ? [{ to: '/admin/people', label: 'Operations', icon: Settings2, activePrefix: '/admin' }]
@@ -62,7 +65,7 @@ export function AppShell() {
       { to: '/privacy', label: 'Privacy', icon: Shield },
     ]
     return field
-  }, [isOffice, showAdmin])
+  }, [isOffice, showAdmin, showCrm])
 
   const mobileNav = useMemo<NavItem[]>(() => {
     if (isOffice) {

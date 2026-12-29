@@ -15,13 +15,14 @@ import {
   Users,
   Building2,
   FileText,
+  Handshake,
   MessageSquareText,
   Smartphone,
 } from 'lucide-react'
 import { Card } from '../components/ui/Card'
 import { cn } from '../lib/utils'
 import { useAuth } from '../context/AuthContext'
-import { canAccessAdminConsole } from '../types/auth'
+import { canAccessAdminConsole, canAccessCrm } from '../types/auth'
 
 type HelpSection = {
   id: string
@@ -29,6 +30,7 @@ type HelpSection = {
   summary: string
   icon: typeof CircleHelp
   adminOnly?: boolean
+  crmOnly?: boolean
   steps?: string[]
   tips?: string[]
   related?: Array<{ label: string; to: string }>
@@ -42,7 +44,7 @@ const SECTIONS: HelpSection[] = [
     summary: 'What Britton Field is and how to find your way around.',
     icon: CircleHelp,
     body: [
-      'Britton Field is the crew companion for Great Britton Construction. Field roles use Today, Jobs, Daily Log, and Photos. Office roles also get Dashboard and (when permitted) Operations.',
+      'Britton Field is the crew companion for Great Britton Construction. Field roles use Today, Jobs, Daily Log, and Photos. Office roles also get Dashboard and (when permitted) CRM and Operations.',
       'Use the left sidebar on desktop, or the bottom bar / menu on mobile. Your name and role appear at the bottom of the sidebar.',
       'On iPhone, add Britton Field to the Home Screen so it opens like an app. Message alerts need that Home Screen icon. See iPhone Home bookmark for the steps.',
     ],
@@ -133,6 +135,30 @@ const SECTIONS: HelpSection[] = [
       'Site contacts (customer / GC / inspector) live on the job and in Customers — not in Team.',
     ],
     related: [{ label: 'My Jobs', to: '/jobs' }],
+  },
+  {
+    id: 'crm',
+    title: 'CRM',
+    summary: 'Sales pipeline for NEW Prospect jobs: assignment, follow-ups, estimates, and microsites.',
+    icon: Handshake,
+    crmOnly: true,
+    steps: [
+      'Open CRM from the sidebar or mobile menu.',
+      'Existing NEW Prospect jobs appear automatically. Tap New prospect to create a job and add it to the pipeline.',
+      'Open a lead to set the stage, assign a salesperson, and schedule the next follow-up.',
+      'Add microsite URL, slug, headline, summary, and notes. Mark Published when the prospect page is live.',
+      'Create or open estimates from the lead. Convert to invoice stays in Operations billing.',
+      'Log calls, visits, and notes on the activity list.',
+    ],
+    tips: [
+      'Follow-ups due today or overdue show on the CRM Follow-ups filter.',
+      'Winning a prospect moves the job from NEW Prospect to Scheduled.',
+      'CRM is available to Owner/Admin, General Manager, Operations Manager, Estimator, Office Manager, and Project Manager.',
+    ],
+    related: [
+      { label: 'CRM', to: '/crm' },
+      { label: 'My Jobs', to: '/jobs' },
+    ],
   },
   {
     id: 'daily-log',
@@ -435,21 +461,22 @@ const SECTIONS: HelpSection[] = [
 ]
 
 export function HelpPage() {
-  const { profile, isOffice } = useAuth()
+  const { profile, isOffice, configured } = useAuth()
   const showAdmin = canAccessAdminConsole(profile?.app_role)
+  const showCrm = !configured || canAccessCrm(profile?.app_role)
   const location = useLocation()
   const [activeId, setActiveId] = useState('getting-started')
 
   const sections = useMemo(
     () =>
-      SECTIONS.filter((s) => !s.adminOnly || showAdmin).map((section) => {
+      SECTIONS.filter((s) => (!s.adminOnly || showAdmin) && (!s.crmOnly || showCrm)).map((section) => {
         if (!isOffice || section.id !== 'today-dashboard' || !section.related) return section
         return {
           ...section,
           related: section.related.filter((link) => link.to !== '/'),
         }
       }),
-    [isOffice, showAdmin],
+    [isOffice, showAdmin, showCrm],
   )
 
   useEffect(() => {

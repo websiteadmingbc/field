@@ -30,6 +30,7 @@ import type {
   CommunicationVisibility,
   CustomerCommunication,
   DailyLog,
+  Contact,
   Job,
   JobNote,
   JobPhoto,
@@ -57,6 +58,7 @@ interface AppContextValue {
   getJob: (id: string) => Job | undefined
   getContact: (id: string) => AppData['contacts'][number] | undefined
   updateJobStatus: (jobId: string, status: JobStatus) => void
+  addLocalJob: (job: Job, contact?: Contact) => void
   toggleChecklistItem: (jobId: string, itemId: string) => void
   addMaterial: (jobId: string, item: Omit<MaterialItem, 'id'>) => void
   updateMaterialStatus: (jobId: string, materialId: string, status: MaterialStatus) => void
@@ -164,6 +166,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const getContact = useCallback(
     (id: string) => data.contacts.find((c) => c.id === id),
     [data.contacts],
+  )
+
+  const addLocalJob = useCallback(
+    (job: Job, contact?: Contact) => {
+      if (remote) return
+      persist((prev) => ({
+        ...prev,
+        jobs: [job, ...prev.jobs.filter((item) => item.id !== job.id)],
+        contacts: contact
+          ? [contact, ...prev.contacts.filter((item) => item.id !== contact.id)]
+          : prev.contacts,
+      }))
+    },
+    [persist, remote],
   )
 
   const updateJobStatus = useCallback(
@@ -673,6 +689,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     getJob,
     getContact,
     updateJobStatus,
+    addLocalJob,
     toggleChecklistItem,
     addMaterial,
     updateMaterialStatus,
