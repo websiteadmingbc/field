@@ -63,8 +63,6 @@ export default function App() {
                         <Route index element={<CrmPage />} />
                         <Route path="leads/:leadId" element={<CrmLeadPage />} />
                         <Route path="jobs/:jobId" element={<CrmLeadPage />} />
-                        <Route path="estimates/new" element={<AdminEstimateFormPage />} />
-                        <Route path="estimates/:estimateId" element={<AdminEstimateFormPage />} />
                       </Route>
                       <Route path="notifications" element={<NotificationsPage />} />
                       <Route path="help" element={<HelpPage />} />

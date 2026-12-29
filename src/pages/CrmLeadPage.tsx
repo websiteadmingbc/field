@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ExternalLink, FileText, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Trash2 } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Card, SectionHeader } from '../components/ui/Card'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
-import { listEstimates } from '../lib/supabase/billing'
-import { isSupabaseConfigured } from '../lib/supabase/client'
 import {
   addCrmActivity,
   deleteCrmActivity,
@@ -17,7 +15,6 @@ import {
   updateCrmLead,
 } from '../lib/supabase/crm'
 import { cn, formatDateTime } from '../lib/utils'
-import { computeTotals, ESTIMATE_STATUS_LABELS, formatMoney, type Estimate } from '../types/billing'
 import {
   CRM_ACTIVITY_KINDS,
   CRM_ACTIVITY_LABELS,
@@ -49,7 +46,6 @@ export function CrmLeadPage() {
   const { session } = useAuth()
   const [lead, setLead] = useState<CrmLead | null>(null)
   const [activities, setActivities] = useState<CrmActivity[]>([])
-  const [estimates, setEstimates] = useState<Estimate[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -83,11 +79,6 @@ export function CrmLeadPage() {
       if (!next) throw new Error('Prospect not found')
       setLead(next)
       setActivities(await listCrmActivities(next.id))
-      if (isSupabaseConfigured()) {
-        setEstimates(await listEstimates(next.projectId))
-      } else {
-        setEstimates([])
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load prospect')
     } finally {
@@ -372,49 +363,6 @@ export function CrmLeadPage() {
             )}
           </div>
         </form>
-      </Card>
-
-      <Card className="space-y-4 p-5">
-        <SectionHeader
-          title="Estimates"
-          subtitle="Write and open estimates for this prospect job."
-          action={
-            job ? (
-              <Link to={`/crm/estimates/new?job=${job.id}`}>
-                <Button type="button" size="sm">
-                  <Plus className="h-4 w-4" />
-                  New estimate
-                </Button>
-              </Link>
-            ) : null
-          }
-        />
-        {!isSupabaseConfigured() ? (
-          <p className="text-sm text-ink-muted">Estimates need a live Supabase connection.</p>
-        ) : estimates.length === 0 ? (
-          <p className="text-sm text-ink-muted">No estimates yet for this job.</p>
-        ) : (
-          <div className="space-y-2">
-            {estimates.map((estimate) => (
-              <Link
-                key={estimate.id}
-                to={`/crm/estimates/${estimate.id}`}
-                className="flex items-center gap-3 rounded-xl border border-border px-3 py-2 hover:border-gold-line"
-              >
-                <FileText className="h-4 w-4 text-teal" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink">
-                    {estimate.estimateNumber} · {estimate.title}
-                  </p>
-                  <p className="text-xs text-ink-muted">
-                    {ESTIMATE_STATUS_LABELS[estimate.status]} ·{' '}
-                    {formatMoney(computeTotals(estimate.lineItems, estimate.taxRatePct).total)}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
       </Card>
 
       <Card className="space-y-4 p-5">

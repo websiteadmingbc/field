@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Download, Eye, FileOutput, Trash2 } from 'lucide-react'
 import {
   BillingLineItemsEditor,
@@ -58,12 +58,10 @@ function EstimateEditor({ estimateId }: { estimateId: string | undefined }) {
   const [search] = useSearchParams()
   const isNew = !estimateId || estimateId === 'new'
   const navigate = useNavigate()
-  const location = useLocation()
   const { data } = useApp()
   const { session, profile } = useAuth()
-  const fromCrm = location.pathname.startsWith('/crm')
-  const listPath = fromCrm ? '/crm' : '/admin/billing'
-  const estimatePath = (id: string) => (fromCrm ? `/crm/estimates/${id}` : `/admin/billing/estimates/${id}`)
+  const listPath = '/admin/billing'
+  const estimatePath = (id: string) => `/admin/billing/estimates/${id}`
   const canConvert = canManageBilling(profile?.app_role)
 
   const [projectId, setProjectId] = useState(search.get('job') ?? '')
@@ -267,7 +265,7 @@ function EstimateEditor({ estimateId }: { estimateId: string | undefined }) {
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-teal"
         >
           <ArrowLeft className="h-4 w-4" />
-          {fromCrm ? 'CRM' : 'Estimates'}
+          Estimates
         </Link>
         <Card className="space-y-3 p-5">
           <SectionHeader title="Couldn’t open estimate" subtitle={loadError} />
@@ -295,7 +293,7 @@ function EstimateEditor({ estimateId }: { estimateId: string | undefined }) {
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-teal"
       >
         <ArrowLeft className="h-4 w-4" />
-        {fromCrm ? 'CRM' : 'Estimates'}
+        Estimates
       </Link>
 
       <form onSubmit={(e) => void onSave(e)} className="space-y-4">

@@ -139,7 +139,7 @@ const SECTIONS: HelpSection[] = [
   {
     id: 'crm',
     title: 'CRM',
-    summary: 'Sales pipeline for NEW Prospect jobs: assignment, follow-ups, estimates, and microsites.',
+    summary: 'Sales pipeline for NEW Prospect jobs: assignment, follow-ups, and microsites.',
     icon: Handshake,
     crmOnly: true,
     steps: [
@@ -147,14 +147,12 @@ const SECTIONS: HelpSection[] = [
       'Existing NEW Prospect jobs appear automatically. Tap New prospect to create a job and add it to the pipeline.',
       'Open a lead to set the stage, assign a salesperson, and schedule the next follow-up.',
       'Add microsite URL, slug, headline, summary, and notes. Mark Published when the prospect page is live.',
-      'Create or open estimates from the lead. On the estimate, tap Import to load line items from a PDF, spreadsheet, or text file. Convert to invoice stays in Operations billing.',
       'Log calls, visits, and notes on the activity list. Tap Delete on a card to remove it.',
     ],
     tips: [
       'Follow-ups due today or overdue show on the CRM Follow-ups filter.',
       'Winning a prospect moves the job from NEW Prospect to Scheduled.',
       'CRM is available to Owner/Admin, General Manager, Operations Manager, Estimator, Office Manager, and Project Manager.',
-      'PDF estimate import needs a text PDF. Scanned image PDFs will not import.',
     ],
     related: [
       { label: 'CRM', to: '/crm' },
@@ -433,8 +431,9 @@ const SECTIONS: HelpSection[] = [
     icon: Settings2,
     adminOnly: true,
     body: [
-      'Operations is separate from your personal Dashboard. Use it to run the company directory, permission baseline, and job setup.',
-      'Tabs: Personnel · Roles & permissions · All Jobs.',
+      'Operations is separate from your personal Dashboard. Use it to run the company directory, permission baseline, job setup, and billing.',
+      'Tabs: Personnel · Roles & permissions · All Jobs · Billing.',
+      'On an estimate, tap Import to load line items from a PDF, spreadsheet, or text file. PDF import needs a text PDF. Scanned image PDFs will not import.',
     ],
     related: [{ label: 'Operations', to: '/admin/people' }],
   },

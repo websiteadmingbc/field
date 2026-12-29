@@ -193,8 +193,8 @@ export function CrmPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">Sales</p>
             <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">CRM</h1>
             <p className="mt-1 max-w-2xl text-ink-muted">
-              Track NEW Prospect jobs through the pipeline, assign leads, set follow-ups, write
-              estimates, and store microsite details.
+              Track NEW Prospect jobs through the pipeline, assign leads, set follow-ups, and store
+              microsite details.
             </p>
           </div>
           <Button type="button" onClick={() => setCreating((open) => !open)}>
