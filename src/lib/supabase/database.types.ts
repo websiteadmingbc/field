@@ -1029,6 +1029,14 @@ export interface Database {
         }
         Returns: string
       }
+      add_existing_job_to_crm: {
+        Args: {
+          p_project_id: string
+          p_source: string
+          p_assigned_to: string | null
+        }
+        Returns: string
+      }
     }
     Enums: {
       app_role: AppRole

@@ -1,6 +1,6 @@
 import type { Job } from '../../types'
 import type {
-  CreateCrmProspectInput,
+  AddJobToCrmInput,
   CrmActivity,
   CrmActivityKind,
   CrmLead,
@@ -8,7 +8,7 @@ import type {
   CrmStage,
 } from '../../types/crm'
 import { CRM_ACTIVITY_KINDS, CRM_STAGES } from '../../types/crm'
-import { todayISO, uid } from '../utils'
+import { uid } from '../utils'
 import { getSupabase, isSupabaseConfigured } from './client'
 
 const DEMO_KEY = 'britton-field-crm'
@@ -319,68 +319,27 @@ export async function deleteCrmActivity(id: string): Promise<void> {
   if (error) throw error
 }
 
-export async function createCrmProspect(
-  input: CreateCrmProspectInput,
+export async function addJobToCrm(
+  input: AddJobToCrmInput,
   createdBy: string | null,
-): Promise<{ leadId: string; job: Job | null }> {
+): Promise<string> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabase()
     if (!supabase) throw new Error('Supabase not configured')
-    const { data, error } = await supabase.rpc('create_crm_prospect', {
-      p_name: input.name,
-      p_client: input.client,
-      p_job_type: input.jobType,
-      p_address: input.address,
-      p_city: input.city,
-      p_state: input.state,
-      p_zip: input.zip,
-      p_contact_name: input.contactName,
-      p_contact_phone: input.contactPhone,
-      p_contact_email: input.contactEmail,
+    const { data, error } = await supabase.rpc('add_existing_job_to_crm', {
+      p_project_id: input.projectId,
       p_source: input.source,
       p_assigned_to: input.assignedTo,
     })
     if (error) throw error
-    return { leadId: data as string, job: null }
-  }
-
-  const job: Job = {
-    id: uid('job'),
-    jobNumber: `GBC-${new Date().getFullYear()}-P${String(Date.now()).slice(-4)}`,
-    name: input.name.trim(),
-    customer: input.client.trim() || input.contactName.trim(),
-    description: '',
-    type: (input.jobType || 'General Construction') as Job['type'],
-    status: 'prospect',
-    scheduledDate: todayISO(),
-    startTime: '08:00',
-    address: input.address.trim(),
-    city: input.city.trim(),
-    state: input.state.trim() || 'CA',
-    zip: input.zip.trim(),
-    parkingInstructions: '',
-    entranceInfo: '',
-    accessInstructions: '',
-    scopeOfWork: '',
-    importantInstructions: '',
-    requiredMaterials: '',
-    safetyConsiderations: '',
-    siteNotes: '',
-    primaryContactId: '',
-    projectManagerId: '',
-    siteSupervisorId: '',
-    otherContactIds: [],
-    assignedCrewIds: [],
-    checklist: [],
-    materials: [],
-    documents: [],
-    notices: [],
-    lat: 0,
-    lng: 0,
+    return data as string
   }
 
   const store = loadDemo()
-  const lead = emptyLead(job.id, createdBy)
+  const existing = store.leads.find((lead) => lead.projectId === input.projectId)
+  if (existing) return existing.id
+
+  const lead = emptyLead(input.projectId, createdBy)
   lead.assignedTo = input.assignedTo
   lead.source = input.source.trim()
   store.leads.unshift(lead)
@@ -389,11 +348,11 @@ export async function createCrmProspect(
     leadId: lead.id,
     authorId: createdBy,
     kind: 'note',
-    body: 'Prospect created in CRM.',
+    body: 'Job added to CRM as NEW Prospect.',
     createdAt: lead.createdAt,
   })
   saveDemo(store)
-  return { leadId: lead.id, job }
+  return lead.id
 }
 
 export async function ensureCrmLeadForJob(

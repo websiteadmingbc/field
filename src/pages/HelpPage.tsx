@@ -144,7 +144,7 @@ const SECTIONS: HelpSection[] = [
     crmOnly: true,
     steps: [
       'Open CRM from the sidebar or mobile menu.',
-      'Existing NEW Prospect jobs appear automatically. Tap New prospect to create a job and add it to the pipeline.',
+      'Jobs created or flagged as NEW Prospect appear in CRM automatically. Tap New prospect to add a job that currently has a different status.',
       'Open a lead to set the stage, assign a salesperson, and schedule the next follow-up.',
       'Add microsite URL, slug, headline, summary, and notes. Mark Published when the prospect page is live.',
       'Log calls, visits, and notes on the activity list. Tap Delete on a card to remove it.',
@@ -344,7 +344,7 @@ const SECTIONS: HelpSection[] = [
     steps: [
       'Open Operations → All Jobs.',
       'Create a job and fill details (name, schedule, address, status, etc.). The job number is assigned automatically.',
-      'Save. Details are visible to assigned crew in the field app.',
+      'Save. Details are visible to assigned crew in the field app. If the status is NEW Prospect, the job is added to CRM automatically.',
       'Continue with Crew assignments, Site contacts, and Photos tabs on that job.',
     ],
     tips: [
@@ -352,7 +352,7 @@ const SECTIONS: HelpSection[] = [
       'After creating a job, assign crew next — otherwise field users may not see it.',
       'Photos on a job also feed the shared Photos library.',
       'My Jobs in the sidebar is your assigned list; All Jobs is company-wide management.',
-      'Use NEW Prospect for jobs you are bidding on. Change the status when the job is awarded and scheduled.',
+      'Use NEW Prospect for jobs you are bidding on. Those jobs appear in CRM automatically. Change the status when the job is awarded and scheduled.',
       'Use Archive on a job to hide it from field lists without deleting. Toggle Show archived on All Jobs to find it again, or Unarchive from the job form.',
       'Delete permanently removes the job and related logs/photos/notices — prefer Archive when unsure.',
     ],

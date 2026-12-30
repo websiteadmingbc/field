@@ -7,14 +7,13 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { SearchInput } from '../components/ui/SearchInput'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
-import { JOB_TYPE_OPTIONS } from '../lib/supabase/admin'
 import {
-  createCrmProspect,
+  addJobToCrm,
   ensureCrmLeadsForProspects,
   followUpState,
   listCrmLeads,
 } from '../lib/supabase/crm'
-import { cn, formatDateTime } from '../lib/utils'
+import { cn, formatDateTime, statusLabel } from '../lib/utils'
 import {
   CRM_STAGE_LABELS,
   CRM_STAGES,
@@ -35,7 +34,7 @@ const FILTERS: Array<{ id: FilterId; label: string }> = [
 ]
 
 export function CrmPage() {
-  const { data, currentUser, addLocalJob, refreshRemote, remote } = useApp()
+  const { data, currentUser, updateJobStatus, refreshRemote, remote } = useApp()
   const { session } = useAuth()
   const navigate = useNavigate()
   const [leads, setLeads] = useState<CrmLead[]>([])
@@ -46,16 +45,7 @@ export function CrmPage() {
   const [creating, setCreating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({
-    name: '',
-    client: '',
-    jobType: 'General Construction',
-    address: '',
-    city: '',
-    state: 'CA',
-    zip: '',
-    contactName: '',
-    contactPhone: '',
-    contactEmail: '',
+    jobId: '',
     source: '',
     assignedTo: '',
   })
@@ -71,6 +61,20 @@ export function CrmPage() {
   const namesById = useMemo(
     () => Object.fromEntries(data.contacts.map((contact) => [contact.id, contact.name])),
     [data.contacts],
+  )
+  const leadProjectIds = useMemo(() => new Set(leads.map((lead) => lead.projectId)), [leads])
+  const eligibleJobs = useMemo(
+    () =>
+      data.jobs
+        .filter(
+          (job) =>
+            job.status !== 'prospect' &&
+            job.status !== 'archived' &&
+            !leadProjectIds.has(job.id),
+        )
+        .slice()
+        .sort((a, b) => a.jobNumber.localeCompare(b.jobNumber)),
+    [data.jobs, leadProjectIds],
   )
 
   useEffect(() => {
@@ -135,51 +139,30 @@ export function CrmPage() {
 
   async function onCreate(e: FormEvent) {
     e.preventDefault()
-    if (!form.name.trim()) {
-      setError('Prospect name is required.')
+    if (!form.jobId) {
+      setError('Select a job with a different status.')
       return
     }
     setSaving(true)
     setError(null)
     try {
-      const created = await createCrmProspect(
+      const leadId = await addJobToCrm(
         {
-          name: form.name.trim(),
-          client: form.client.trim() || form.contactName.trim(),
-          jobType: form.jobType,
-          address: form.address.trim(),
-          city: form.city.trim(),
-          state: form.state.trim() || 'CA',
-          zip: form.zip.trim(),
-          contactName: form.contactName.trim(),
-          contactPhone: form.contactPhone.trim(),
-          contactEmail: form.contactEmail.trim(),
+          projectId: form.jobId,
           source: form.source.trim(),
           assignedTo: form.assignedTo || null,
         },
         session?.user?.id ?? currentUser?.id ?? null,
       )
-      if (created.job) {
-        addLocalJob(
-          created.job,
-          form.contactName.trim()
-            ? {
-                id: `contact-${created.job.id}`,
-                name: form.contactName.trim(),
-                role: 'Customer',
-                phone: form.contactPhone.trim(),
-                email: form.contactEmail.trim() || undefined,
-                associatedJobIds: [created.job.id],
-              }
-            : undefined,
-        )
-      } else if (remote) {
+      if (remote) {
         await refreshRemote()
+      } else {
+        updateJobStatus(form.jobId, 'prospect')
       }
       setCreating(false)
-      navigate(`/crm/leads/${created.leadId}`)
+      navigate(`/crm/leads/${leadId}`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create prospect')
+      setError(err instanceof Error ? err.message : 'Could not add job to CRM')
     } finally {
       setSaving(false)
     }
@@ -193,8 +176,8 @@ export function CrmPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">Sales</p>
             <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">CRM</h1>
             <p className="mt-1 max-w-2xl text-ink-muted">
-              Track NEW Prospect jobs through the pipeline, assign leads, set follow-ups, and store
-              microsite details.
+              NEW Prospect jobs appear here automatically. Use New prospect to add a job that
+              currently has a different status.
             </p>
           </div>
           <Button type="button" onClick={() => setCreating((open) => !open)}>
@@ -225,103 +208,37 @@ export function CrmPage() {
         <Card className="space-y-4 p-5">
           <SectionHeader
             title="New prospect"
-            subtitle="Creates a NEW Prospect job and adds it to the sales pipeline."
+            subtitle="Add a job that is not already NEW Prospect. Creating a NEW Prospect job also adds it to CRM."
           />
           <form onSubmit={(e) => void onCreate(e)} className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-semibold sm:col-span-2">
-              Job / prospect name
-              <input
-                required
-                value={form.name}
-                onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-                className={fieldClass}
-              />
-            </label>
-            <label className="text-sm font-semibold">
-              Client
-              <input
-                value={form.client}
-                onChange={(e) => setForm((prev) => ({ ...prev, client: e.target.value }))}
-                className={fieldClass}
-              />
-            </label>
-            <label className="text-sm font-semibold">
-              Job type
+              Job
               <select
-                value={form.jobType}
-                onChange={(e) => setForm((prev) => ({ ...prev, jobType: e.target.value }))}
+                required
+                value={form.jobId}
+                onChange={(e) => setForm((prev) => ({ ...prev, jobId: e.target.value }))}
                 className={fieldClass}
               >
-                {JOB_TYPE_OPTIONS.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
+                <option value="">Select job…</option>
+                {eligibleJobs.map((job) => (
+                  <option key={job.id} value={job.id}>
+                    {job.jobNumber} — {job.name} ({statusLabel(job.status)})
                   </option>
                 ))}
               </select>
             </label>
-            <label className="text-sm font-semibold sm:col-span-2">
-              Address
-              <input
-                value={form.address}
-                onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
-                className={fieldClass}
-              />
-            </label>
-            <label className="text-sm font-semibold">
-              City
-              <input
-                value={form.city}
-                onChange={(e) => setForm((prev) => ({ ...prev, city: e.target.value }))}
-                className={fieldClass}
-              />
-            </label>
-            <label className="text-sm font-semibold">
-              State
-              <input
-                value={form.state}
-                onChange={(e) => setForm((prev) => ({ ...prev, state: e.target.value }))}
-                className={fieldClass}
-              />
-            </label>
-            <label className="text-sm font-semibold">
-              ZIP
-              <input
-                value={form.zip}
-                onChange={(e) => setForm((prev) => ({ ...prev, zip: e.target.value }))}
-                className={fieldClass}
-              />
-            </label>
+            {eligibleJobs.length === 0 && (
+              <p className="text-sm text-ink-muted sm:col-span-2">
+                No jobs with a different status are available. Create a job as NEW Prospect, or
+                change an existing job to another status first.
+              </p>
+            )}
             <label className="text-sm font-semibold">
               Source
               <input
                 value={form.source}
                 onChange={(e) => setForm((prev) => ({ ...prev, source: e.target.value }))}
                 placeholder="Referral, website, repeat client…"
-                className={fieldClass}
-              />
-            </label>
-            <label className="text-sm font-semibold">
-              Contact name
-              <input
-                value={form.contactName}
-                onChange={(e) => setForm((prev) => ({ ...prev, contactName: e.target.value }))}
-                className={fieldClass}
-              />
-            </label>
-            <label className="text-sm font-semibold">
-              Contact phone
-              <input
-                value={form.contactPhone}
-                onChange={(e) => setForm((prev) => ({ ...prev, contactPhone: e.target.value }))}
-                className={fieldClass}
-              />
-            </label>
-            <label className="text-sm font-semibold">
-              Contact email
-              <input
-                type="email"
-                value={form.contactEmail}
-                onChange={(e) => setForm((prev) => ({ ...prev, contactEmail: e.target.value }))}
                 className={fieldClass}
               />
             </label>
@@ -341,8 +258,8 @@ export function CrmPage() {
               </select>
             </label>
             <div className="flex flex-wrap gap-2 sm:col-span-2">
-              <Button type="submit" disabled={saving}>
-                {saving ? 'Saving…' : 'Create prospect'}
+              <Button type="submit" disabled={saving || eligibleJobs.length === 0}>
+                {saving ? 'Saving…' : 'Add to CRM'}
               </Button>
               <Button type="button" variant="outline" onClick={() => setCreating(false)}>
                 Cancel
@@ -389,7 +306,7 @@ export function CrmPage() {
         <EmptyState
           icon={<Handshake className="h-6 w-6" />}
           title="No prospects in this view"
-          description="Create a prospect or mark a job as NEW Prospect to start the pipeline."
+          description="NEW Prospect jobs appear automatically. Use New prospect to add a job with a different status."
         />
       ) : (
         <div className="space-y-2">

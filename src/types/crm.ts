@@ -74,17 +74,8 @@ export interface CrmLeadPatch {
   micrositePublished?: boolean
 }
 
-export interface CreateCrmProspectInput {
-  name: string
-  client: string
-  jobType: string
-  address: string
-  city: string
-  state: string
-  zip: string
-  contactName: string
-  contactPhone: string
-  contactEmail: string
+export interface AddJobToCrmInput {
+  projectId: string
   source: string
   assignedTo: string | null
 }
