@@ -1,20 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocale } from '../../context/LocaleContext'
 import { EMOJI_CATEGORIES, loadRecentEmojis, rememberEmoji } from '../../lib/emojis'
 import { cn } from '../../lib/utils'
+import type { MessageKey } from '../../i18n'
 
 interface Props {
   onPick: (emoji: string) => void
 }
 
+function emojiCategoryKey(id: string): MessageKey {
+  return `emoji.${id}` as MessageKey
+}
+
 export function EmojiPicker({ onPick }: Props) {
+  const { t } = useLocale()
   const [recent, setRecent] = useState<string[]>(() => loadRecentEmojis())
   const [categoryId, setCategoryId] = useState<string>(recent.length > 0 ? 'recent' : 'smileys')
   const rootRef = useRef<HTMLDivElement>(null)
 
   const categories = useMemo(() => {
-    const items: Array<{ id: string; label: string; emojis: readonly string[] }> = []
-    if (recent.length > 0) items.push({ id: 'recent', label: 'Recent', emojis: recent })
-    items.push(...EMOJI_CATEGORIES)
+    const items: Array<{ id: string; emojis: readonly string[] }> = []
+    if (recent.length > 0) items.push({ id: 'recent', emojis: recent })
+    items.push(...EMOJI_CATEGORIES.map((category) => ({ id: category.id, emojis: category.emojis })))
     return items
   }, [recent])
 
@@ -36,7 +43,7 @@ export function EmojiPicker({ onPick }: Props) {
       ref={rootRef}
       className="mb-2 rounded-md border border-border bg-surface p-2"
       role="dialog"
-      aria-label="Emoji picker"
+      aria-label={t('emoji.picker')}
     >
       <div className="mb-2 flex gap-1 overflow-x-auto pb-1">
         {categories.map((category) => (
@@ -51,7 +58,7 @@ export function EmojiPicker({ onPick }: Props) {
                 : 'bg-surface-raised text-ink-muted hover:text-ink',
             )}
           >
-            {category.label}
+            {t(emojiCategoryKey(category.id))}
           </button>
         ))}
       </div>
@@ -60,7 +67,7 @@ export function EmojiPicker({ onPick }: Props) {
           <button
             key={`${active?.id}-${emoji}`}
             type="button"
-            aria-label={`Insert ${emoji}`}
+            aria-label={t('emoji.insert', { emoji })}
             onClick={() => pick(emoji)}
             className="flex h-12 items-center justify-center rounded-md hover:bg-teal-soft"
           >

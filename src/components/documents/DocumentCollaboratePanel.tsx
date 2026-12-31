@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link2, Pin, Share2, Trash2 } from 'lucide-react'
+import { useLocale } from '../../context/LocaleContext'
 import { Button } from '../ui/Button'
 import {
   addDocumentLink,
@@ -40,6 +41,7 @@ export function DocumentCollaboratePanel({
   canPin,
   dailyLogs = [],
 }: Props) {
+  const { t } = useLocale()
   const [shares, setShares] = useState<DocumentShare[]>([])
   const [links, setLinks] = useState<DocumentLink[]>([])
   const [people, setPeople] = useState<ShareablePersonnel[]>([])
@@ -73,8 +75,8 @@ export function DocumentCollaboratePanel({
   }
 
   useEffect(() => {
-    void refresh().catch((e) => setError(e instanceof Error ? e.message : 'Failed to load'))
-  }, [doc.id, canManage])
+    void refresh().catch((e) => setError(e instanceof Error ? e.message : t('docs.collabLoadFailed')))
+  }, [doc.id, canManage, t])
 
   async function onPin() {
     setBusy(true)
@@ -84,21 +86,21 @@ export function DocumentCollaboratePanel({
       if (pinned) {
         await unpinDocumentOffline(doc.id)
         setPinned(false)
-        setNotice('Removed offline pin')
+        setNotice(t('docs.unpinned'))
       } else {
         const path = doc.current_version?.storage_path
-        if (!path) throw new Error('No file to pin')
+        if (!path) throw new Error(t('docs.noFile'))
         const url = await getDocumentSignedUrl(path)
-        if (!url) throw new Error('Could not download for offline pin')
+        if (!url) throw new Error(t('docs.pinDownloadFailed'))
         const res = await fetch(url)
-        if (!res.ok) throw new Error('Download failed')
+        if (!res.ok) throw new Error(t('docs.downloadFailed'))
         const blob = await res.blob()
         await pinDocumentOffline({
           documentId: doc.id,
           jobId,
           jobNumber,
           title: doc.title,
-          categoryName: doc.category?.name ?? 'Document',
+          categoryName: doc.category?.name ?? t('common.document'),
           revLabel: doc.current_version?.rev_label ?? 'R0',
           mimeType: doc.current_version?.mime_type ?? blob.type,
           fileName: doc.current_version?.file_name_original ?? 'document',
@@ -106,10 +108,10 @@ export function DocumentCollaboratePanel({
           blob,
         })
         setPinned(true)
-        setNotice('Pinned for offline use on this device')
+        setNotice(t('docs.pinned'))
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Pin failed')
+      setError(e instanceof Error ? e.message : t('docs.pinFailed'))
     } finally {
       setBusy(false)
     }
@@ -175,21 +177,21 @@ export function DocumentCollaboratePanel({
       {canPin && (
         <div className="rounded-xl border border-border p-3">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            Offline pin
+            {t('docs.offlinePin')}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void onPin()}>
               <Pin className="h-4 w-4" />
-              {pinned ? 'Unpin' : 'Pin for offline'}
+              {pinned ? t('docs.unpin') : t('docs.pin')}
             </Button>
             {pinned && (
               <Button type="button" variant="ghost" size="sm" onClick={() => void onOpenPinned()}>
-                Open offline copy
+                {t('docs.openOffline')}
               </Button>
             )}
           </div>
           <p className="mt-2 text-xs text-ink-muted">
-            Pins store the current file on this device for weak-signal sites (plans & permits).
+            {t('docs.pinHint')}
           </p>
         </div>
       )}

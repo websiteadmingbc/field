@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppProvider } from './context/AppContext'
 import { AuthProvider } from './context/AuthContext'
+import { LocaleProvider } from './context/LocaleContext'
 import { MessagingProvider } from './context/MessagingContext'
 import { PresenceProvider } from './context/PresenceContext'
 import { ThemeProvider } from './context/ThemeContext'
@@ -40,62 +41,64 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <AppProvider>
-          <PresenceProvider>
-            <MessagingProvider>
-              <BrowserRouter>
-                <Routes>
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/auth/callback" element={<AuthCallbackPage />} />
+        <LocaleProvider>
+          <AppProvider>
+            <PresenceProvider>
+              <MessagingProvider>
+                <BrowserRouter>
+                  <Routes>
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
-                  <Route element={<RequireAuth />}>
-                    <Route element={<AppShell />}>
-                      <Route index element={<HomeRedirect />} />
-                      <Route path="dashboard" element={<DashboardPage />} />
-                      <Route path="jobs" element={<JobsPage />} />
-                      <Route path="jobs/:jobId" element={<JobDetailPage />} />
-                      <Route path="log" element={<DailyLogPage />} />
-                      <Route path="photos" element={<PhotosPage />} />
-                      <Route path="team" element={<TeamPage />} />
-                      <Route path="messages" element={<MessagesPage />} />
-                      <Route path="customers" element={<CustomersPage />} />
-                      <Route path="crm" element={<RequireCrm />}>
-                        <Route index element={<CrmPage />} />
-                        <Route path="leads/:leadId" element={<CrmLeadPage />} />
-                        <Route path="jobs/:jobId" element={<CrmLeadPage />} />
-                      </Route>
-                      <Route path="notifications" element={<NotificationsPage />} />
-                      <Route path="help" element={<HelpPage />} />
-                      <Route path="privacy" element={<PrivacyPage />} />
-
-                      <Route path="admin" element={<RequireAdmin />}>
-                        <Route element={<AdminLayout />}>
-                          <Route index element={<Navigate to="people" replace />} />
-                          <Route path="people" element={<AdminPersonnelPage />} />
-                          <Route path="people/new" element={<AdminPersonnelFormPage />} />
-                          <Route path="people/:personnelId" element={<AdminPersonnelDetailPage />} />
-                          <Route path="people/:personnelId/edit" element={<AdminPersonnelFormPage />} />
-                          <Route path="roles" element={<AdminRolesPage />} />
-                          <Route path="projects" element={<AdminProjectsPage />} />
-                          <Route path="projects/new" element={<AdminProjectFormPage />} />
-                          <Route path="projects/:projectId" element={<AdminProjectFormPage />} />
-                          <Route path="billing" element={<AdminBillingPage />} />
-                          <Route path="billing/estimates/new" element={<AdminEstimateFormPage />} />
-                          <Route path="billing/estimates/:estimateId" element={<AdminEstimateFormPage />} />
-                          <Route path="billing/invoices/new" element={<AdminInvoiceFormPage />} />
-                          <Route path="billing/invoices/:invoiceId" element={<AdminInvoiceFormPage />} />
-                          <Route path="ask-field" element={<AdminAskFieldPage />} />
+                    <Route element={<RequireAuth />}>
+                      <Route element={<AppShell />}>
+                        <Route index element={<HomeRedirect />} />
+                        <Route path="dashboard" element={<DashboardPage />} />
+                        <Route path="jobs" element={<JobsPage />} />
+                        <Route path="jobs/:jobId" element={<JobDetailPage />} />
+                        <Route path="log" element={<DailyLogPage />} />
+                        <Route path="photos" element={<PhotosPage />} />
+                        <Route path="team" element={<TeamPage />} />
+                        <Route path="messages" element={<MessagesPage />} />
+                        <Route path="customers" element={<CustomersPage />} />
+                        <Route path="crm" element={<RequireCrm />}>
+                          <Route index element={<CrmPage />} />
+                          <Route path="leads/:leadId" element={<CrmLeadPage />} />
+                          <Route path="jobs/:jobId" element={<CrmLeadPage />} />
                         </Route>
-                      </Route>
+                        <Route path="notifications" element={<NotificationsPage />} />
+                        <Route path="help" element={<HelpPage />} />
+                        <Route path="privacy" element={<PrivacyPage />} />
 
-                      <Route path="*" element={<Navigate to="/" replace />} />
+                        <Route path="admin" element={<RequireAdmin />}>
+                          <Route element={<AdminLayout />}>
+                            <Route index element={<Navigate to="people" replace />} />
+                            <Route path="people" element={<AdminPersonnelPage />} />
+                            <Route path="people/new" element={<AdminPersonnelFormPage />} />
+                            <Route path="people/:personnelId" element={<AdminPersonnelDetailPage />} />
+                            <Route path="people/:personnelId/edit" element={<AdminPersonnelFormPage />} />
+                            <Route path="roles" element={<AdminRolesPage />} />
+                            <Route path="projects" element={<AdminProjectsPage />} />
+                            <Route path="projects/new" element={<AdminProjectFormPage />} />
+                            <Route path="projects/:projectId" element={<AdminProjectFormPage />} />
+                            <Route path="billing" element={<AdminBillingPage />} />
+                            <Route path="billing/estimates/new" element={<AdminEstimateFormPage />} />
+                            <Route path="billing/estimates/:estimateId" element={<AdminEstimateFormPage />} />
+                            <Route path="billing/invoices/new" element={<AdminInvoiceFormPage />} />
+                            <Route path="billing/invoices/:invoiceId" element={<AdminInvoiceFormPage />} />
+                            <Route path="ask-field" element={<AdminAskFieldPage />} />
+                          </Route>
+                        </Route>
+
+                        <Route path="*" element={<Navigate to="/" replace />} />
+                      </Route>
                     </Route>
-                  </Route>
-                </Routes>
-              </BrowserRouter>
-            </MessagingProvider>
-          </PresenceProvider>
-        </AppProvider>
+                  </Routes>
+                </BrowserRouter>
+              </MessagingProvider>
+            </PresenceProvider>
+          </AppProvider>
+        </LocaleProvider>
       </AuthProvider>
     </ThemeProvider>
   )

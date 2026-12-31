@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Archive, ArchiveRestore, MessageSquare } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, SectionHeader } from '../ui/Card'
+import { useLocale } from '../../context/LocaleContext'
 import { useMessaging } from '../../context/MessagingContext'
 import { MessageThread } from './MessageThread'
 
 export function JobChatPanel({ jobId, jobName }: { jobId: string; jobName: string }) {
+  const { t } = useLocale()
   const { openJobChat, conversations, setArchived, error } = useMessaging()
   const openJobChatRef = useRef(openJobChat)
   openJobChatRef.current = openJobChat
@@ -24,13 +26,13 @@ export function JobChatPanel({ jobId, jobName }: { jobId: string; jobName: strin
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : 'Could not open this job chat')
+          setLoadError(err instanceof Error ? err.message : t('messages.jobChatOpenFailed'))
         }
       })
     return () => {
       cancelled = true
     }
-  }, [jobId])
+  }, [jobId, t])
 
   async function toggleArchive() {
     if (!conversationId || !conversation) return
@@ -39,7 +41,7 @@ export function JobChatPanel({ jobId, jobName }: { jobId: string; jobName: strin
     try {
       await setArchived(conversationId, !conversation.archived)
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Could not update this job chat')
+      setLoadError(err instanceof Error ? err.message : t('messages.jobChatUpdateFailed'))
     } finally {
       setArchiving(false)
     }
@@ -49,8 +51,8 @@ export function JobChatPanel({ jobId, jobName }: { jobId: string; jobName: strin
     <section className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <SectionHeader
-          title="Job chat"
-          subtitle={`Everyone who can open ${jobName} can read and reply here.`}
+          title={t('messages.jobChat')}
+          subtitle={t('messages.jobChatHint', { job: jobName })}
         />
         {conversation && (
           <Button
@@ -63,12 +65,12 @@ export function JobChatPanel({ jobId, jobName }: { jobId: string; jobName: strin
             {conversation.archived ? (
               <>
                 <ArchiveRestore className="h-4 w-4" />
-                Restore
+                {t('messages.restore')}
               </>
             ) : (
               <>
                 <Archive className="h-4 w-4" />
-                Archive
+                {t('messages.archive')}
               </>
             )}
           </Button>
@@ -84,7 +86,7 @@ export function JobChatPanel({ jobId, jobName }: { jobId: string; jobName: strin
           <MessageThread
             conversationId={conversationId}
             compact
-            emptyLabel="No job chat messages yet. Ask a question or leave a hand-off note."
+            emptyLabel={t('messages.jobChatEmpty')}
           />
         )}
       </Card>

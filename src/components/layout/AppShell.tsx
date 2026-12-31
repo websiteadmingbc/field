@@ -20,8 +20,10 @@ import {
 import { useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
+import { useLocale } from '../../context/LocaleContext'
 import { useMessaging } from '../../context/MessagingContext'
 import { BrandMark } from '../BrandMark'
+import { LanguageToggle } from '../LanguageToggle'
 import { ThemeToggle } from '../ThemeToggle'
 import { cn } from '../../lib/utils'
 import { canAccessAdminConsole, canAccessCrm, isOfficeRole, roleLabel } from '../../types/auth'
@@ -38,6 +40,7 @@ type NavItem = {
 export function AppShell() {
   const { currentUser, unreadCount, resetDemo, remote } = useApp()
   const { configured, profile, signOut, isOffice } = useAuth()
+  const { t } = useLocale()
   const { unreadCount: messageUnread, resetDemo: resetDemoMessages } = useMessaging()
   const showAdmin = canAccessAdminConsole(profile?.app_role)
   const showCrm = !configured || canAccessCrm(profile?.app_role)
@@ -48,45 +51,45 @@ export function AppShell() {
   const navItems = useMemo<NavItem[]>(() => {
     const field: NavItem[] = [
       ...(isOffice
-        ? [{ to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard }]
-        : [{ to: '/', label: 'Today', icon: Home, end: true }]),
-      { to: '/jobs', label: 'My Jobs', icon: Briefcase },
-      { to: '/log', label: 'Daily Log', icon: ClipboardList },
-      { to: '/photos', label: 'Photos', icon: Camera },
-      { to: '/team', label: 'Team', icon: Users },
-      { to: '/messages', label: 'Messages', icon: MessageSquare },
-      { to: '/customers', label: 'Customers', icon: Building2 },
-      ...(showCrm ? [{ to: '/crm', label: 'CRM', icon: Handshake, activePrefix: '/crm' }] : []),
-      { to: '/notifications', label: 'Updates', icon: Bell },
+        ? [{ to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard }]
+        : [{ to: '/', label: t('nav.today'), icon: Home, end: true }]),
+      { to: '/jobs', label: t('nav.myJobs'), icon: Briefcase },
+      { to: '/log', label: t('nav.dailyLog'), icon: ClipboardList },
+      { to: '/photos', label: t('nav.photos'), icon: Camera },
+      { to: '/team', label: t('nav.team'), icon: Users },
+      { to: '/messages', label: t('nav.messages'), icon: MessageSquare },
+      { to: '/customers', label: t('nav.customers'), icon: Building2 },
+      ...(showCrm ? [{ to: '/crm', label: t('nav.crm'), icon: Handshake, activePrefix: '/crm' }] : []),
+      { to: '/notifications', label: t('nav.updates'), icon: Bell },
       ...(showAdmin
-        ? [{ to: '/admin/people', label: 'Operations', icon: Settings2, activePrefix: '/admin' }]
+        ? [{ to: '/admin/people', label: t('nav.operations'), icon: Settings2, activePrefix: '/admin' }]
         : []),
-      { to: '/help', label: 'Help', icon: CircleHelp },
-      { to: '/privacy', label: 'Privacy', icon: Shield },
+      { to: '/help', label: t('nav.help'), icon: CircleHelp },
+      { to: '/privacy', label: t('nav.privacy'), icon: Shield },
     ]
     return field
-  }, [isOffice, showAdmin, showCrm])
+  }, [isOffice, showAdmin, showCrm, t])
 
   const mobileNav = useMemo<NavItem[]>(() => {
     if (isOffice) {
       return [
-        { to: '/dashboard', label: 'Home', icon: LayoutDashboard },
-        { to: '/jobs', label: 'Jobs', icon: Briefcase },
+        { to: '/dashboard', label: t('nav.home'), icon: LayoutDashboard },
+        { to: '/jobs', label: t('nav.jobs'), icon: Briefcase },
         ...(showAdmin
-          ? [{ to: '/admin/people', label: 'Ops', icon: Settings2, activePrefix: '/admin' }]
+          ? [{ to: '/admin/people', label: t('nav.ops'), icon: Settings2, activePrefix: '/admin' }]
           : []),
-        { to: '/messages', label: 'Chat', icon: MessageSquare },
-        { to: '/notifications', label: 'Updates', icon: Bell },
+        { to: '/messages', label: t('nav.chat'), icon: MessageSquare },
+        { to: '/notifications', label: t('nav.updates'), icon: Bell },
       ]
     }
     return [
-      { to: '/', label: 'Today', icon: Home, end: true },
-      { to: '/jobs', label: 'Jobs', icon: Briefcase },
-      { to: '/messages', label: 'Chat', icon: MessageSquare },
-      { to: '/photos', label: 'Photos', icon: Camera },
-      { to: '/notifications', label: 'Updates', icon: Bell },
+      { to: '/', label: t('nav.today'), icon: Home, end: true },
+      { to: '/jobs', label: t('nav.jobs'), icon: Briefcase },
+      { to: '/messages', label: t('nav.chat'), icon: MessageSquare },
+      { to: '/photos', label: t('nav.photos'), icon: Camera },
+      { to: '/notifications', label: t('nav.updates'), icon: Bell },
     ]
-  }, [isOffice, showAdmin])
+  }, [isOffice, showAdmin, t])
 
   const roleText =
     profile && isOfficeRole(profile.app_role)
@@ -109,8 +112,8 @@ export function AppShell() {
         <div className="border-b border-gold-line/25 px-5 py-6">
           <BrandMark />
           <p className="mt-4 text-xs font-medium uppercase tracking-[0.12em] text-white/55">
-            Every job. Every crew.
-            <span className="text-teal"> One place.</span>
+            {t('nav.tagline')}
+            <span className="text-teal">{t('nav.taglineAccent')}</span>
           </p>
         </div>
 
@@ -148,16 +151,17 @@ export function AppShell() {
         <div className="shrink-0 border-t border-gold-line/20 p-4">
           <div className="rounded-md border border-gold-line/30 bg-white/5 px-3 py-3">
             <p className="text-sm font-semibold">
-              {profile?.full_name ?? currentUser?.name ?? 'Crew member'}
+              {profile?.full_name ?? currentUser?.name ?? t('nav.crewMember')}
             </p>
             <p className="text-xs uppercase tracking-wider text-teal">{roleText}</p>
             {remote && (
-              <p className="mt-1 text-[10px] uppercase tracking-wider text-white/35">Live · Supabase</p>
+              <p className="mt-1 text-[10px] uppercase tracking-wider text-white/35">{t('nav.live')}</p>
             )}
           </div>
           <div className="mt-2">
             <ThemeToggle variant="sidebar" />
           </div>
+          <LanguageToggle variant="sidebar" className="mt-2" />
           {configured ? (
             <button
               type="button"
@@ -165,20 +169,20 @@ export function AppShell() {
               className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs uppercase tracking-wider text-white/40 transition hover:bg-white/5 hover:text-white/70"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Sign out
+              {t('nav.signOut')}
             </button>
           ) : (
             <button
               type="button"
               onClick={() => {
-                if (confirm('Reset all demo data to the original sample set?')) {
+                if (confirm(t('nav.resetDemoConfirm'))) {
                   void resetDemo()
                   resetDemoMessages()
                 }
               }}
               className="mt-1 w-full rounded-md px-3 py-2 text-left text-xs uppercase tracking-wider text-white/40 transition hover:bg-white/5 hover:text-white/70"
             >
-              Reset Demo Data
+              {t('nav.resetDemo')}
             </button>
           )}
         </div>
@@ -199,7 +203,7 @@ export function AppShell() {
             <NavLink
               to="/messages"
               className="relative flex h-10 w-10 items-center justify-center rounded-md border border-gold-line/50 text-ink"
-              aria-label="Messages"
+              aria-label={t('nav.messages')}
             >
               <MessageSquare className="h-5 w-5" />
               {messageUnread > 0 && (
@@ -211,6 +215,7 @@ export function AppShell() {
             <NavLink
               to="/notifications"
               className="relative flex h-10 w-10 items-center justify-center rounded-md border border-gold-line/50 text-ink"
+              aria-label={t('nav.updates')}
             >
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
@@ -223,7 +228,7 @@ export function AppShell() {
               type="button"
               onClick={() => setMenuOpen(true)}
               className="flex h-10 w-10 items-center justify-center rounded-md border border-gold-line/50 text-ink"
-              aria-label="Open menu"
+              aria-label={t('nav.openMenu')}
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -239,7 +244,7 @@ export function AppShell() {
             <div className="absolute right-0 top-0 flex h-full w-72 flex-col border-l border-gold-line/25 bg-charcoal pt-[env(safe-area-inset-top)] text-white shadow-2xl animate-fade-up">
               <div className="flex items-center justify-between border-b border-gold-line/25 px-4 py-4">
                 <div>
-                  <p className="font-display font-semibold uppercase tracking-wide">Menu</p>
+                  <p className="font-display font-semibold uppercase tracking-wide">{t('nav.menu')}</p>
                   <p className="text-xs text-teal">
                     {profile?.full_name ?? currentUser?.name}
                   </p>
@@ -248,6 +253,7 @@ export function AppShell() {
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   className="flex h-10 w-10 items-center justify-center rounded-md border border-gold-line/40 bg-white/5"
+                  aria-label={t('common.close')}
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -280,6 +286,7 @@ export function AppShell() {
               </nav>
               <div className="space-y-2 border-t border-gold-line/20 p-4">
                 <ThemeToggle variant="sidebar" />
+                <LanguageToggle variant="sidebar" />
                 {configured ? (
                   <button
                     type="button"
@@ -290,13 +297,13 @@ export function AppShell() {
                     className="flex w-full items-center justify-center gap-2 rounded-md border border-gold-line/30 px-3 py-2.5 text-sm uppercase tracking-wide text-white/70"
                   >
                     <LogOut className="h-4 w-4" />
-                    Sign out
+                    {t('nav.signOut')}
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => {
-                      if (confirm('Reset all demo data to the original sample set?')) {
+                      if (confirm(t('nav.resetDemoConfirm'))) {
                         void resetDemo()
                         resetDemoMessages()
                         setMenuOpen(false)
@@ -304,7 +311,7 @@ export function AppShell() {
                     }}
                     className="w-full rounded-md border border-gold-line/30 px-3 py-2.5 text-sm uppercase tracking-wide text-white/70"
                   >
-                    Reset Demo Data
+                    {t('nav.resetDemo')}
                   </button>
                 )}
               </div>

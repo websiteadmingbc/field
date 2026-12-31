@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Clock, ExternalLink, Map, MapPin, Phone, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { useLocale } from '../context/LocaleContext'
 import {
   appleMapsUrl,
   formatTime,
@@ -23,6 +24,7 @@ export function LocationDetailsModal({
   onClose: () => void
 }) {
   const { getContact } = useApp()
+  const { t } = useLocale()
 
   useEffect(() => {
     if (!job) return
@@ -63,7 +65,7 @@ export function LocationDetailsModal({
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-              Location details
+              {t('job.locationDetails')}
             </p>
             <h2
               id="location-details-title"
@@ -79,7 +81,7 @@ export function LocationDetailsModal({
             type="button"
             onClick={onClose}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface hover:text-ink"
-            aria-label="Close"
+            aria-label={t('common.close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -89,7 +91,7 @@ export function LocationDetailsModal({
         <div className="relative mx-5 aspect-[16/10] overflow-hidden rounded-xl border border-border bg-charcoal-muted">
           {hasMapCoords(job) && staticMapPreviewUrl(job) ? (
             <iframe
-              title={`Map of ${job.name}`}
+              title={t('location.mapOf', { name: job.name })}
               src={staticMapPreviewUrl(job)!}
               className="h-full w-full border-0"
               loading="lazy"
@@ -98,8 +100,8 @@ export function LocationDetailsModal({
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
               <MapPin className="h-7 w-7 text-teal" />
-              <p className="text-sm font-semibold text-white">No map coordinates yet</p>
-              <p className="text-xs text-white/60">Open in Maps still works from the address.</p>
+              <p className="text-sm font-semibold text-white">{t('location.noCoords')}</p>
+              <p className="text-xs text-white/60">{t('location.openMapsStill')}</p>
             </div>
           )}
           <a
@@ -108,7 +110,7 @@ export function LocationDetailsModal({
             rel="noreferrer"
             className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-raised px-3 py-2 text-xs font-semibold text-teal shadow-sm transition hover:border-gold-line"
           >
-            Open in Maps
+            {t('job.openMaps')}
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
@@ -122,13 +124,13 @@ export function LocationDetailsModal({
           />
           <InfoRow
             icon={<Clock className="h-5 w-5" />}
-            title="Scheduled start"
+            title={t('location.scheduledStart')}
             subtitle={`${formatTime(job.startTime)} · ${job.type}`}
           />
           {contact && (
             <InfoRow
               icon={<Phone className="h-5 w-5" />}
-              title="Call site contact"
+              title={t('location.callSite')}
               subtitle={
                 <a
                   href={phoneHref(contact.phone)}
@@ -142,22 +144,19 @@ export function LocationDetailsModal({
           )}
 
           <div className="rounded-xl border border-border bg-surface px-4 py-3 dark:border-gold-line/25">
-            <p className="text-sm font-bold text-ink">Parking tip</p>
+            <p className="text-sm font-bold text-ink">{t('job.parkingTip')}</p>
             <p className="mt-1 text-sm leading-relaxed text-ink-muted">
               {job.parkingInstructions}
             </p>
             {job.accessInstructions && (
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                <span className="font-semibold text-ink">Access: </span>
+                <span className="font-semibold text-ink">{t('location.access')}</span>
                 {job.accessInstructions}
               </p>
             )}
           </div>
 
-          <p className="text-xs text-ink-subtle">
-            Directions open in your maps app when you choose. Britton Field does not track your
-            location.
-          </p>
+          <p className="text-xs text-ink-subtle">{t('job.directionsHint')}</p>
         </div>
 
         {/* Actions */}
@@ -170,7 +169,7 @@ export function LocationDetailsModal({
           >
             <Button className="w-full" size="lg">
               <Map className="h-4 w-4" />
-              Get Directions
+              {t('job.getDirections')}
             </Button>
           </a>
           <a
@@ -180,7 +179,7 @@ export function LocationDetailsModal({
             className="inline-flex flex-1 text-inherit no-underline"
           >
             <Button className="w-full" size="lg" variant="outline">
-              Open in Apple Maps
+              {t('location.appleMaps')}
             </Button>
           </a>
         </div>

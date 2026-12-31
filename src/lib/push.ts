@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { getSupabase } from './supabase/client'
 
 export type PushSupport =
@@ -47,13 +48,13 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 
 async function vapidPublicKey(): Promise<string> {
   const supabase = getSupabase()
-  if (!supabase) throw new Error('Supabase is not configured')
+  if (!supabase) throw new Error(t('login.supabaseMissing'))
   const { data, error } = await supabase.functions.invoke('message-push', {
     body: { action: 'publicKey' },
   })
   if (error) throw error
   const key = data && typeof data === 'object' && 'publicKey' in data ? String(data.publicKey) : ''
-  if (!key) throw new Error('Message alerts are not configured yet.')
+  if (!key) throw new Error(t('alerts.notConfigured'))
   return key
 }
 
@@ -64,17 +65,17 @@ async function currentSubscription(): Promise<PushSubscription | null> {
 
 async function saveSubscription(subscription: PushSubscription): Promise<void> {
   const supabase = getSupabase()
-  if (!supabase) throw new Error('Supabase is not configured')
+  if (!supabase) throw new Error(t('login.supabaseMissing'))
   const json = subscription.toJSON()
   const endpoint = json.endpoint
   const p256dh = json.keys?.p256dh
   const auth = json.keys?.auth
-  if (!endpoint || !p256dh || !auth) throw new Error('Could not read this device’s alert subscription.')
+  if (!endpoint || !p256dh || !auth) throw new Error(t('alerts.noSubscription'))
 
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) throw new Error('Sign in to enable message alerts.')
+  if (!user) throw new Error(t('alerts.signIn'))
 
   const { error } = await supabase.from('push_subscriptions').upsert(
     {
@@ -103,15 +104,15 @@ export async function getPushSupport(): Promise<PushSupport> {
 }
 
 export async function enableMessagePush(): Promise<void> {
-  if (!pushSupported()) throw new Error('This browser cannot receive message alerts.')
+  if (!pushSupported()) throw new Error(t('alerts.unsupported'))
   if (isIosDevice() && !isStandaloneDisplay()) {
-    throw new Error('Add Britton Field to the Home Screen, then open it from that icon.')
+    throw new Error(t('alerts.needHomeScreen'))
   }
 
   await registerFieldServiceWorker()
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') {
-    throw new Error('Notifications are blocked. Allow them in iPhone Settings for Britton Field.')
+    throw new Error(t('alerts.blocked'))
   }
 
   const registration = await navigator.serviceWorker.ready

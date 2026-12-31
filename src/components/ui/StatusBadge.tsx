@@ -1,7 +1,17 @@
 import type { JobStatus } from '../../types'
-import { cn, statusLabel, statusTone } from '../../lib/utils'
+import { useLocale } from '../../context/LocaleContext'
+import { cn, localizedStatusLabel, statusLabel, statusTone } from '../../lib/utils'
 
-export function StatusBadge({ status, className }: { status: JobStatus; className?: string }) {
+export function StatusBadge({
+  status,
+  className,
+  localized = true,
+}: {
+  status: JobStatus
+  className?: string
+  localized?: boolean
+}) {
+  useLocale()
   return (
     <span
       className={cn(
@@ -10,7 +20,7 @@ export function StatusBadge({ status, className }: { status: JobStatus; classNam
         className,
       )}
     >
-      {statusLabel(status)}
+      {localized ? localizedStatusLabel(status) : statusLabel(status)}
     </span>
   )
 }

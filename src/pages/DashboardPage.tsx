@@ -206,7 +206,7 @@ export function DashboardPage() {
                         {p.job_number} · {p.client}
                       </p>
                     </div>
-                    <StatusBadge status={p.status} />
+                    <StatusBadge status={p.status} localized={false} />
                   </Link>
                 ))}
               </div>
@@ -230,7 +230,7 @@ export function DashboardPage() {
                         {p.job_number} · {p.client}
                       </p>
                     </div>
-                    <StatusBadge status={p.status} />
+                    <StatusBadge status={p.status} localized={false} />
                   </Link>
                 ))}
               </div>
@@ -283,7 +283,7 @@ export function DashboardPage() {
                           {p.scheduled_date ? formatShortDate(p.scheduled_date) : '—'}
                         </p>
                         <p className="truncate text-xs text-ink-muted">{p.job_type}</p>
-                        <StatusBadge status={p.status} />
+                        <StatusBadge status={p.status} localized={false} />
                       </Link>
                     </li>
                   ))}
@@ -315,7 +315,7 @@ export function DashboardPage() {
                           </p>
                           <p className="text-xs text-ink-muted">{person.role}</p>
                         </div>
-                        <OnlineDot online />
+                        <OnlineDot online localized={false} />
                       </>
                     )
                     return (

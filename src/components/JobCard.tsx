@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Clock, MapPin, Navigation, Phone, Users } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { useLocale } from '../context/LocaleContext'
 import { formatTime, fullAddress, phoneHref } from '../lib/utils'
 import type { Job } from '../types'
 import { LocationDetailsModal } from './LocationDetailsModal'
@@ -19,6 +20,7 @@ export function JobCard({
   compact?: boolean
 }) {
   const { getContact } = useApp()
+  const { t } = useLocale()
   const [directionsOpen, setDirectionsOpen] = useState(false)
   const contact = getContact(job.primaryContactId)
   const crew = job.assignedCrewIds.map((id) => getContact(id)?.name).filter(Boolean)
@@ -72,17 +74,17 @@ export function JobCard({
 
           <div className="mt-5 flex flex-wrap gap-2">
             <Link to={`/jobs/${job.id}`} className="inline-flex text-inherit no-underline">
-              <Button size="sm">View Job</Button>
+              <Button size="sm">{t('jobs.view')}</Button>
             </Link>
             <Button size="sm" variant="outline" onClick={() => setDirectionsOpen(true)}>
               <Navigation className="h-4 w-4" />
-              Directions
+              {t('jobs.directions')}
             </Button>
             {contact && (
               <a href={phoneHref(contact.phone)} className="inline-flex text-inherit no-underline">
                 <Button size="sm" variant="outline">
                   <Phone className="h-4 w-4" />
-                  Contact
+                  {t('jobs.contact')}
                 </Button>
               </a>
             )}

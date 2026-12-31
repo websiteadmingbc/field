@@ -26,6 +26,7 @@ import { Lightbox } from '../components/ui/Lightbox'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
+import { useLocale } from '../context/LocaleContext'
 import { galleryPhotoOrder } from '../lib/photoGroups'
 import { onJobCompletedDocuments } from '../lib/supabase/documents'
 import {
@@ -49,7 +50,7 @@ import {
   hasMapCoords,
   phoneHref,
   staticMapPreviewUrl,
-  statusLabel,
+  localizedStatusLabel,
 } from '../lib/utils'
 import type {
   CommunicationMessageType,
@@ -59,19 +60,27 @@ import type {
   JobStatus,
   MaterialStatus,
 } from '../types'
+import type { MessageKey } from '../i18n'
 
-const COMM_MESSAGE_LABELS: Record<CommunicationMessageType, string> = {
-  text: 'Text',
-  email: 'Email',
-  phone: 'Phone',
-  other: 'Other',
+const COMM_MESSAGE_KEYS: Record<CommunicationMessageType, MessageKey> = {
+  text: 'comm.text',
+  email: 'comm.email',
+  phone: 'comm.phone',
+  other: 'comm.other',
 }
 
-const COMM_PRIORITY_LABELS: Record<CommunicationPriority, string> = {
-  low: 'Low',
-  normal: 'Normal',
-  high: 'High',
-  urgent: 'Urgent',
+const COMM_PRIORITY_KEYS: Record<CommunicationPriority, MessageKey> = {
+  low: 'comm.low',
+  normal: 'comm.normal',
+  high: 'comm.high',
+  urgent: 'comm.urgent',
+}
+
+const MATERIAL_STATUS_KEYS: Record<MaterialStatus, MessageKey> = {
+  needed: 'material.needed',
+  ordered: 'material.ordered',
+  delivered: 'material.delivered',
+  missing: 'material.missing',
 }
 
 const statusOptions: JobStatus[] = ['prospect', 'scheduled', 'in_progress', 'on_hold', 'completed']
@@ -92,6 +101,7 @@ export function JobDetailPage() {
     refreshRemote,
   } = useApp()
   const { profile } = useAuth()
+  const { t } = useLocale()
   const manageDocs = canManageJobDocuments(profile?.app_role)
   const purgeDocs = canPurgeDocuments(profile?.app_role)
   const holdDocs = canSetDocumentLegalHold(profile?.app_role)
@@ -104,21 +114,22 @@ export function JobDetailPage() {
     if (!job) return
     updateJobStatus(job.id, next)
     if (next === 'completed' && manageDocs && isSupabaseConfigured()) {
-      const archiveWorking = confirm(
-        'Job completed. Set retention dates on documents and archive working docs (RFIs, submittals, logs, correspondence, photos)? Closeout and drawings stay active.',
-      )
+      const archiveWorking = confirm(t('job.completeConfirm'))
       try {
         const result = await onJobCompletedDocuments(job.id, { archiveWorking })
         if (archiveWorking) {
           alert(
-            `Retention updated on ${result.retentionUpdated} doc(s). Archived ${result.archived} working doc(s).`,
+            t('job.retentionArchived', {
+              updated: result.retentionUpdated,
+              archived: result.archived,
+            }),
           )
         } else {
-          alert(`Retention updated on ${result.retentionUpdated} doc(s). Working docs left active.`)
+          alert(t('job.retentionKept', { updated: result.retentionUpdated }))
         }
       } catch (e) {
         console.error(e)
-        alert(e instanceof Error ? e.message : 'Could not update document retention')
+        alert(e instanceof Error ? e.message : t('job.retentionFailed'))
       }
     }
   }
@@ -170,11 +181,11 @@ export function JobDetailPage() {
     return (
       <EmptyState
         icon={<MapPin className="h-6 w-6" />}
-        title="Job not found"
-        description="This job may have been removed or the link is incorrect."
+        title={t('job.notFound')}
+        description={t('job.notFoundHint')}
         action={
           <Link to="/jobs" className="text-sm font-semibold text-teal hover:underline">
-            Back to My Jobs
+            {t('job.back')}
           </Link>
         }
       />
@@ -188,9 +199,9 @@ export function JobDetailPage() {
   const crew = job.assignedCrewIds.map((id) => getContact(id)).filter(Boolean)
 
   const contacts = [
-    primary && { ...primary, label: 'Primary contact' },
-    pm && { ...pm, label: 'Project manager' },
-    supervisor && { ...supervisor, label: 'Site supervisor' },
+    primary && { ...primary, label: t('job.primaryContact') },
+    pm && { ...pm, label: t('job.projectManager') },
+    supervisor && { ...supervisor, label: t('job.siteSupervisor') },
     ...others.map((c) => c && { ...c, label: c.role }),
   ].filter(Boolean) as Array<NonNullable<typeof primary> & { label: string }>
 
@@ -202,7 +213,7 @@ export function JobDetailPage() {
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-teal"
         >
           <ArrowLeft className="h-4 w-4" />
-          My Jobs
+          {t('nav.myJobs')}
         </Link>
 
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -222,7 +233,7 @@ export function JobDetailPage() {
             {showCrm && job.status === 'prospect' && (
               <Link to={`/crm/jobs/${job.id}`}>
                 <Button type="button" size="sm" variant="outline">
-                  Open in CRM
+                  {t('job.openCrm')}
                 </Button>
               </Link>
             )}
@@ -230,11 +241,11 @@ export function JobDetailPage() {
               value={job.status}
               onChange={(e) => void handleStatusChange(e.target.value as JobStatus)}
               className="h-10 rounded-xl border border-border bg-surface-raised px-3 text-sm font-medium capitalize outline-none focus:border-teal-bright"
-              aria-label="Update job status"
+              aria-label={t('job.updateStatus')}
             >
               {statusOptions.map((s) => (
                 <option key={s} value={s}>
-                  {statusLabel(s)}
+                  {localizedStatusLabel(s)}
                 </option>
               ))}
             </select>
@@ -243,8 +254,10 @@ export function JobDetailPage() {
 
         <p className="mt-4 max-w-2xl text-ink-muted">{job.description}</p>
         <p className="mt-2 text-sm text-ink-subtle">
-          Scheduled {formatDate(job.scheduledDate, { month: 'long', day: 'numeric', year: 'numeric' })} ·{' '}
-          {formatTime(job.startTime)}
+          {t('job.scheduled', {
+            date: formatDate(job.scheduledDate, { month: 'long', day: 'numeric', year: 'numeric' }),
+            time: formatTime(job.startTime),
+          })}
         </p>
       </div>
 
@@ -252,31 +265,31 @@ export function JobDetailPage() {
       <div className="flex flex-wrap gap-2 animate-fade-up stagger-1">
         <Button onClick={() => setDirectionsOpen(true)}>
           <Navigation className="h-4 w-4" />
-          Get Directions
+          {t('job.getDirections')}
         </Button>
         {primary && (
           <a href={phoneHref(primary.phone)}>
             <Button variant="outline">
               <Phone className="h-4 w-4" />
-              Call Site Contact
+              {t('job.callSite')}
             </Button>
           </a>
         )}
         <Link to={`/photos?job=${job.id}`}>
           <Button variant="outline">
             <Camera className="h-4 w-4" />
-            Add Photo
+            {t('job.addPhoto')}
           </Button>
         </Link>
         <Link to={`/log?job=${job.id}`}>
           <Button variant="outline">
             <ClipboardList className="h-4 w-4" />
-            Add Daily Note
+            {t('job.addDailyNote')}
           </Button>
         </Link>
         <Link to={`/log?job=${job.id}&issue=1`}>
           <Button variant="outline">
-            Report an Issue
+            {t('job.reportIssue')}
           </Button>
         </Link>
       </div>
@@ -284,10 +297,10 @@ export function JobDetailPage() {
       {/* Location */}
       <section className="animate-fade-up stagger-2">
         <SectionHeader
-          title="Location & directions"
+          title={t('job.location')}
           action={
             <Button size="sm" variant="outline" onClick={() => setDirectionsOpen(true)}>
-              Location details
+              {t('job.locationDetails')}
             </Button>
           }
         />
@@ -295,7 +308,7 @@ export function JobDetailPage() {
           <div className="relative aspect-[16/9] w-full bg-charcoal-muted sm:aspect-[21/9]">
             {hasMapCoords(job) && staticMapPreviewUrl(job) ? (
               <iframe
-                title="Map preview"
+                title={t('job.mapPreview')}
                 src={staticMapPreviewUrl(job)!}
                 className="h-full w-full border-0"
                 loading="lazy"
@@ -304,11 +317,8 @@ export function JobDetailPage() {
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
                 <MapPin className="h-8 w-8 text-teal" />
-                <p className="text-sm font-semibold text-white">Map preview unavailable</p>
-                <p className="max-w-sm text-xs text-white/60">
-                  This job is missing map coordinates. Use Open in Maps, or edit the job address in
-                  Admin so we can place it on the map.
-                </p>
+                <p className="text-sm font-semibold text-white">{t('job.mapUnavailable')}</p>
+                <p className="max-w-sm text-xs text-white/60">{t('job.mapMissing')}</p>
               </div>
             )}
             <a
@@ -317,7 +327,7 @@ export function JobDetailPage() {
               rel="noreferrer"
               className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-raised px-3 py-2 text-xs font-semibold text-teal shadow-sm"
             >
-              Open in Maps
+              {t('job.openMaps')}
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
@@ -330,23 +340,21 @@ export function JobDetailPage() {
               </div>
             </div>
             <div className="rounded-xl border border-border bg-surface px-4 py-3 dark:border-gold-line/25">
-              <p className="text-sm font-bold text-ink">Parking tip</p>
+              <p className="text-sm font-bold text-ink">{t('job.parkingTip')}</p>
               <p className="mt-1 text-sm text-ink-muted">{job.parkingInstructions}</p>
             </div>
             <Button onClick={() => setDirectionsOpen(true)}>
               <Navigation className="h-4 w-4" />
-              Get Directions
+              {t('job.getDirections')}
             </Button>
-            <p className="text-xs text-ink-subtle">
-              Directions open in your maps app when you choose. Britton Field does not track your location.
-            </p>
+            <p className="text-xs text-ink-subtle">{t('job.directionsHint')}</p>
           </div>
         </Card>
       </section>
 
       {/* Contacts */}
       <section>
-        <SectionHeader title="Contacts" />
+        <SectionHeader title={t('job.contacts')} />
         <div className="grid gap-3 sm:grid-cols-2">
           {contacts.map((c) => (
             <Card key={c.id + c.label} className="p-4">
@@ -366,7 +374,7 @@ export function JobDetailPage() {
                   <a href={emailHref(c.email)}>
                     <Button size="sm" variant="ghost">
                       <Mail className="h-3.5 w-3.5" />
-                      Email
+                      {t('common.email')}
                     </Button>
                   </a>
                 )}
@@ -376,26 +384,26 @@ export function JobDetailPage() {
         </div>
         {crew.length > 0 && (
           <p className="mt-3 text-sm text-ink-muted">
-            Assigned crew: {crew.map((c) => c!.name).join(', ')}
+            {t('job.assignedCrew', { names: crew.map((c) => c!.name).join(', ') })}
           </p>
         )}
       </section>
 
       {/* Job info */}
       <section>
-        <SectionHeader title="Job information" />
+        <SectionHeader title={t('job.info')} />
         <div className="grid gap-3">
-          <InfoCard title="Scope of work" body={job.scopeOfWork} />
-          <InfoCard title="Important instructions" body={job.importantInstructions} />
-          <InfoCard title="Required materials" body={job.requiredMaterials} />
-          <InfoCard title="Safety considerations" body={job.safetyConsiderations} />
-          <InfoCard title="Site-specific notes" body={job.siteNotes} />
+          <InfoCard title={t('job.scope')} body={job.scopeOfWork} />
+          <InfoCard title={t('job.instructions')} body={job.importantInstructions} />
+          <InfoCard title={t('job.requiredMaterials')} body={job.requiredMaterials} />
+          <InfoCard title={t('job.safety')} body={job.safetyConsiderations} />
+          <InfoCard title={t('job.siteNotes')} body={job.siteNotes} />
         </div>
       </section>
 
       {/* Checklist */}
       <section>
-        <SectionHeader title="Job checklist" subtitle="Simple site activities — not a performance score" />
+        <SectionHeader title={t('job.checklist')} subtitle={t('job.checklistHint')} />
         <Card className="divide-y divide-border">
           {job.checklist.map((item) => (
             <label
@@ -423,7 +431,7 @@ export function JobDetailPage() {
 
       {/* Materials */}
       <section>
-        <SectionHeader title="Materials & supplies" />
+        <SectionHeader title={t('job.materials')} />
         <Card className="p-5">
           <ul className="space-y-3">
             {job.materials.map((m) => (
@@ -450,7 +458,7 @@ export function JobDetailPage() {
                 >
                   {materialStatuses.map((s) => (
                     <option key={s} value={s}>
-                      {s}
+                      {t(MATERIAL_STATUS_KEYS[s])}
                     </option>
                   ))}
                 </select>
@@ -474,18 +482,18 @@ export function JobDetailPage() {
             <input
               value={materialName}
               onChange={(e) => setMaterialName(e.target.value)}
-              placeholder="Material name"
+              placeholder={t('job.materialName')}
               className="h-11 flex-1 rounded-xl border border-border px-3 text-sm outline-none focus:border-teal-bright"
             />
             <input
               value={materialQty}
               onChange={(e) => setMaterialQty(e.target.value)}
-              placeholder="Qty"
+              placeholder={t('job.qty')}
               className="h-11 w-full rounded-xl border border-border px-3 text-sm outline-none focus:border-teal-bright sm:w-24"
             />
             <Button type="submit" size="md" variant="outline">
               <Plus className="h-4 w-4" />
-              Add
+              {t('common.add')}
             </Button>
           </form>
         </Card>
@@ -509,14 +517,12 @@ export function JobDetailPage() {
       {/* Customer communication (visibility-filtered) */}
       <section>
         <SectionHeader
-          title="Customer communication"
-          subtitle="Logged by Operations — filtered to what your role can see"
+          title={t('job.comms')}
+          subtitle={t('job.commsHint')}
         />
         <Card className="divide-y divide-border">
           {communications.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-ink-muted">
-              No customer communications visible for your role.
-            </p>
+            <p className="px-5 py-8 text-center text-sm text-ink-muted">{t('job.commsEmpty')}</p>
           ) : (
             communications.map((c) => (
               <div
@@ -528,7 +534,7 @@ export function JobDetailPage() {
                     <p className="font-semibold text-ink">
                       {c.recipientName}
                       <span className="ml-2 text-xs font-medium uppercase tracking-wider text-ink-muted">
-                        {COMM_PRIORITY_LABELS[c.priority]}
+                        {t(COMM_PRIORITY_KEYS[c.priority])}
                       </span>
                     </p>
                     <p className="text-xs text-ink-subtle">
@@ -539,10 +545,10 @@ export function JobDetailPage() {
                     </p>
                   </div>
                   <p className="text-xs text-ink-muted">
-                    {COMM_MESSAGE_LABELS[c.messageType]}
+                    {t(COMM_MESSAGE_KEYS[c.messageType])}
                     {c.deviceType ? ` · ${c.deviceType}` : ''}
-                    {' · From '}
-                    {c.senderName}
+                    {' · '}
+                    {t('job.from', { name: c.senderName })}
                   </p>
                   <p className="whitespace-pre-wrap text-sm text-ink line-clamp-3">{c.body}</p>
                 </div>
@@ -552,7 +558,7 @@ export function JobDetailPage() {
                   variant="outline"
                   onClick={() => setViewingComm(c)}
                 >
-                  View
+                  {t('common.view')}
                 </Button>
               </div>
             ))
@@ -566,7 +572,7 @@ export function JobDetailPage() {
 
       {/* Notes */}
       <section>
-        <SectionHeader title="Job notes" subtitle="Shared between crews" />
+        <SectionHeader title={t('job.notes')} subtitle={t('job.notesHint')} />
         <Card className="p-5">
           <form
             onSubmit={(e) => {
@@ -581,11 +587,11 @@ export function JobDetailPage() {
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
               rows={3}
-              placeholder="Add a note for the next crew or visit…"
+              placeholder={t('job.notePlaceholder')}
               className="w-full rounded-xl border border-border px-3 py-3 text-sm outline-none focus:border-teal-bright"
             />
             <Button type="submit" disabled={!noteText.trim()}>
-              Add note
+              {t('job.addNote')}
             </Button>
           </form>
           <ul className="mt-5 space-y-3">
@@ -595,7 +601,7 @@ export function JobDetailPage() {
                 <li key={n.id} className="rounded-xl bg-surface px-4 py-3">
                   <p className="text-sm text-ink">{n.content}</p>
                   <p className="mt-1 text-xs text-ink-subtle">
-                    {author?.name ?? 'Crew'} · {formatRelative(n.createdAt)}
+                    {author?.name ?? t('common.crew')} · {formatRelative(n.createdAt)}
                   </p>
                 </li>
               )
@@ -609,14 +615,14 @@ export function JobDetailPage() {
       {/* Photos from master library for this job */}
       <section className="space-y-4">
         <SectionHeader
-          title="Job photos"
-          subtitle={`${photos.length} in library for this job`}
+          title={t('job.photos')}
+          subtitle={t('job.photosCount', { count: photos.length })}
           action={
             <Link
               to={`/photos?job=${job.id}`}
               className="text-sm font-semibold text-teal hover:underline"
             >
-              Open library
+              {t('job.openLibrary')}
             </Link>
           }
         />
@@ -633,8 +639,7 @@ export function JobDetailPage() {
         </Card>
         {photos.length === 0 ? (
           <p className="text-sm text-ink-muted">
-            No photos linked yet. Capture above — they are saved to the master library and this job
-            automatically.
+            {t('job.noPhotos')}
           </p>
         ) : (
           <PhotoGallery
@@ -648,10 +653,10 @@ export function JobDetailPage() {
 
       {/* Activity */}
       <section>
-        <SectionHeader title="Activity" subtitle="Recent updates, photos, and notes" />
+        <SectionHeader title={t('job.activity')} subtitle={t('job.activityHint')} />
         <Card className="divide-y divide-border">
           {activity.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-ink-muted">No activity yet.</p>
+            <p className="px-5 py-8 text-center text-sm text-ink-muted">{t('job.noActivity')}</p>
           ) : (
             activity.map((item) => (
               <div key={item.id} className="flex justify-between gap-3 px-5 py-4">

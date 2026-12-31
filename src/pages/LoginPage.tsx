@@ -3,10 +3,13 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Mail } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { useAuth } from '../context/AuthContext'
+import { useLocale } from '../context/LocaleContext'
+import { LanguageToggle } from '../components/LanguageToggle'
 import { ThemeToggle } from '../components/ThemeToggle'
 
 export function LoginPage() {
   const { configured, session, signInWithOtp, verifyEmailOtp } = useAuth()
+  const { t } = useLocale()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
@@ -32,7 +35,7 @@ export function LoginPage() {
     setSending(false)
     if (result.error) {
       setError(result.error)
-      if (/already have a code/i.test(result.error)) {
+      if (result.error === t('login.rateLimit') || /already have a code|ya tienes un código/i.test(result.error)) {
         setSent(true)
       }
       return
@@ -68,7 +71,8 @@ export function LoginPage() {
         }}
       />
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-12">
-        <div className="absolute right-4 top-4">
+        <div className="absolute right-4 top-4 flex items-center gap-2">
+          <LanguageToggle />
           <ThemeToggle variant="icon" />
         </div>
 
@@ -83,10 +87,7 @@ export function LoginPage() {
                 className="h-auto w-full"
               />
             </div>
-            <p className="text-ink-muted">
-              Invite-only access. Use the work email your office invited — we send a one-time code
-              that works on any device.
-            </p>
+            <p className="text-ink-muted">{t('login.inviteOnly')}</p>
           </div>
 
           <div className="rounded-2xl border border-border bg-surface-raised p-6 shadow-sm sm:p-8">
@@ -97,12 +98,10 @@ export function LoginPage() {
                     <Mail className="h-6 w-6" />
                   </div>
                   <h2 className="font-display text-xl font-semibold uppercase tracking-wide text-ink">
-                    Enter your code
+                    {t('login.enterCode')}
                   </h2>
                   <p className="mt-2 text-sm text-ink-muted">
-                    We sent a 6-digit code to{' '}
-                    <span className="font-semibold text-ink">{email}</span>. Check email on any
-                    device, then type the code here.
+                    {t('login.codeSent', { email })}
                   </p>
                 </div>
 
@@ -111,7 +110,7 @@ export function LoginPage() {
                     htmlFor="otp"
                     className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted"
                   >
-                    One-time code
+                    {t('login.oneTimeCode')}
                   </label>
                   <input
                     id="otp"
@@ -139,7 +138,7 @@ export function LoginPage() {
                   className="w-full"
                   disabled={verifying || code.trim().length < 6}
                 >
-                  {verifying ? 'Signing in…' : 'Sign in'}
+                  {verifying ? t('login.signingIn') : t('login.signIn')}
                 </Button>
 
                 <div className="flex flex-col gap-2">
@@ -150,7 +149,7 @@ export function LoginPage() {
                     disabled={sending}
                     onClick={() => void sendCode()}
                   >
-                    {sending ? 'Sending…' : 'Resend code'}
+                    {sending ? t('login.sending') : t('login.resend')}
                   </Button>
                   <button
                     type="button"
@@ -161,7 +160,7 @@ export function LoginPage() {
                       setError(null)
                     }}
                   >
-                    Use a different email
+                    {t('login.differentEmail')}
                   </button>
                 </div>
               </form>
@@ -172,7 +171,7 @@ export function LoginPage() {
                     htmlFor="email"
                     className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted"
                   >
-                    Work email
+                    {t('login.workEmail')}
                   </label>
                   <input
                     id="email"
@@ -193,7 +192,7 @@ export function LoginPage() {
                 )}
 
                 <Button type="submit" className="w-full" disabled={sending || !email.trim()}>
-                  {sending ? 'Sending code…' : 'Email me a code'}
+                  {sending ? t('login.sendingCode') : t('login.emailCode')}
                 </Button>
                 <button
                   type="button"
@@ -205,17 +204,17 @@ export function LoginPage() {
                     setCode('')
                   }}
                 >
-                  I already have a code
+                  {t('login.haveCode')}
                 </button>
               </form>
             )}
           </div>
 
           <p className="mt-6 text-center text-xs text-ink-subtle">
-            Need access? Ask Operations (Owner/Admin, GM, or Ops Manager) to send an invite.
+            {t('login.needAccess')}
             <br />
             <Link to="/privacy" className="mt-2 inline-block text-teal underline-offset-2 hover:underline">
-              Privacy
+              {t('login.privacy')}
             </Link>
           </p>
         </div>

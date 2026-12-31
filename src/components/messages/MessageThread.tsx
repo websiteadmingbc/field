@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { FileText, Paperclip, Send, Smile, X } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { useApp } from '../../context/AppContext'
+import { useLocale } from '../../context/LocaleContext'
 import { useMessaging } from '../../context/MessagingContext'
 import { formatFileSize } from '../../types/documents'
 import { getMessageAttachmentUrl, MESSAGE_ATTACHMENT_ACCEPT, MAX_MESSAGE_ATTACHMENTS, validateMessageFiles } from '../../lib/supabase/messaging'
@@ -11,7 +12,7 @@ import { EmojiPicker } from './EmojiPicker'
 
 export function MessageThread({
   conversationId,
-  emptyLabel = 'No messages yet. Send the first one.',
+  emptyLabel,
   compact = false,
 }: {
   conversationId: string | null
@@ -19,6 +20,7 @@ export function MessageThread({
   compact?: boolean
 }) {
   const { currentUser, getContact } = useApp()
+  const { t } = useLocale()
   const { messagesFor, sendMessage, markRead } = useMessaging()
   const [draft, setDraft] = useState('')
   const [files, setFiles] = useState<File[]>([])
@@ -85,7 +87,7 @@ export function MessageThread({
       setFiles(next)
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not attach that document')
+      setError(err instanceof Error ? err.message : t('messages.attachFailed'))
     }
   }
 
@@ -100,7 +102,7 @@ export function MessageThread({
       const url = await getMessageAttachmentUrl(attachment.storagePath)
       window.open(url, '_blank', 'noopener,noreferrer')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not open that document')
+      setError(err instanceof Error ? err.message : t('messages.openDocFailed'))
     } finally {
       setOpeningId(null)
     }
@@ -118,7 +120,7 @@ export function MessageThread({
       setFiles([])
       setEmojiOpen(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send message')
+      setError(err instanceof Error ? err.message : t('messages.sendFailed'))
     } finally {
       setSending(false)
     }
@@ -127,7 +129,7 @@ export function MessageThread({
   if (!conversationId) {
     return (
       <div className="flex h-full min-h-48 items-center justify-center px-4 text-sm text-ink-muted">
-        Choose a conversation to start messaging.
+        {t('messages.choose')}
       </div>
     )
   }
@@ -136,14 +138,14 @@ export function MessageThread({
     <div className={cn('flex min-h-0 flex-col', compact ? 'h-[28rem]' : 'h-full min-h-0 flex-1')}>
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {messages.length === 0 ? (
-          <p className="py-8 text-center text-sm text-ink-muted">{emptyLabel}</p>
+          <p className="py-8 text-center text-sm text-ink-muted">{emptyLabel ?? t('messages.empty')}</p>
         ) : (
           messages.map((message) => {
             const mine = message.authorId === currentUser?.id
             const author = getContact(message.authorId)
             const senderName = mine
-              ? (currentUser?.name ?? 'You')
-              : (author?.name ?? 'Crew')
+              ? (currentUser?.name ?? t('common.you'))
+              : (author?.name ?? t('common.crew'))
             return (
               <div
                 key={message.id}
@@ -219,7 +221,7 @@ export function MessageThread({
                 <span className="shrink-0 text-ink-subtle">{formatFileSize(file.size)}</span>
                 <button
                   type="button"
-                  aria-label={`Remove ${file.name}`}
+                  aria-label={t('messages.removeFile', { name: file.name })}
                   onClick={() => setFiles((current) => current.filter((_, item) => item !== index))}
                   className="text-ink-muted hover:text-ink"
                 >
@@ -247,7 +249,7 @@ export function MessageThread({
             size="md"
             className="h-11 shrink-0 px-3"
             disabled={sending || files.length >= MAX_MESSAGE_ATTACHMENTS}
-            aria-label="Attach document"
+            aria-label={t('messages.attach')}
             onClick={() => fileInputRef.current?.click()}
           >
             <Paperclip className="h-4 w-4" />
@@ -258,7 +260,7 @@ export function MessageThread({
             size="md"
             className="h-11 shrink-0 px-3"
             disabled={sending}
-            aria-label="Add emoji"
+            aria-label={t('messages.emoji')}
             aria-expanded={emojiOpen}
             onClick={() => setEmojiOpen((open) => !open)}
           >
@@ -276,7 +278,7 @@ export function MessageThread({
             }}
             rows={1}
             maxLength={4000}
-            placeholder="Write a message…"
+            placeholder={t('messages.write')}
             className="min-h-11 min-w-0 flex-1 resize-none rounded-md border border-border bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-gold-line focus:ring-2 focus:ring-teal-soft"
           />
           <Button
@@ -284,10 +286,10 @@ export function MessageThread({
             size="md"
             className="h-11 shrink-0 px-4"
             disabled={(!draft.trim() && files.length === 0) || sending}
-            aria-label="Send message"
+            aria-label={t('messages.sendAria')}
           >
             <Send className="h-4 w-4" />
-            Send
+            {t('messages.send')}
           </Button>
         </div>
       </form>

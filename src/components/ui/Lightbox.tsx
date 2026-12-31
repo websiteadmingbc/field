@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, LoaderCircle, X } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
+import { useLocale } from '../../context/LocaleContext'
 import { groupsForJob, photoDisplayName } from '../../lib/photoGroups'
 import type { JobPhoto } from '../../types'
 import { Button } from './Button'
@@ -22,6 +23,7 @@ export function Lightbox({
   onSelect?: (photo: JobPhoto) => void
 }) {
   const { data, updatePhoto, createPhotoGroup } = useApp()
+  const { t } = useLocale()
   const livePhoto = photo ? (data.photos.find((item) => item.id === photo.id) ?? photo) : null
   const { url, loading } = usePhotoUrl(livePhoto ?? undefined)
   const [name, setName] = useState('')
@@ -55,7 +57,7 @@ export function Lightbox({
 
   function step(delta: number) {
     if (!hasNeighbors || !onSelect) return
-    if (dirty && !window.confirm('Discard unsaved photo details?')) return
+    if (dirty && !window.confirm(t('photos.discard'))) return
     const next = sequence[(index + delta + sequence.length) % sequence.length]
     onSelect(next)
   }
@@ -99,7 +101,7 @@ export function Lightbox({
   async function saveDetails() {
     if (!livePhoto) return
     if (groupId === NEW_GROUP && !newGroupName.trim()) {
-      setError('Enter a name for the new group.')
+      setError(t('photos.needGroupName'))
       return
     }
     setSaving(true)
@@ -117,7 +119,7 @@ export function Lightbox({
         groupId: nextGroupId,
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save photo details')
+      setError(err instanceof Error ? err.message : t('photos.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -138,7 +140,7 @@ export function Lightbox({
           onClose()
         }}
         className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
-        aria-label="Close"
+        aria-label={t('common.close')}
       >
         <X className="h-5 w-5" />
       </button>
@@ -152,7 +154,7 @@ export function Lightbox({
               step(-1)
             }}
             className="absolute left-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:left-6"
-            aria-label="Previous photo"
+            aria-label={t('photos.previous')}
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
@@ -163,7 +165,7 @@ export function Lightbox({
               step(1)
             }}
             className="absolute right-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:right-6"
-            aria-label="Next photo"
+            aria-label={t('photos.next')}
           >
             <ChevronRight className="h-6 w-6" />
           </button>
@@ -185,56 +187,56 @@ export function Lightbox({
             {loading ? (
               <>
                 <LoaderCircle className="h-8 w-8 animate-spin text-[#d4af37]" />
-                <p className="mt-3 text-sm">Loading photo…</p>
+                <p className="mt-3 text-sm">{t('photos.loading')}</p>
               </>
             ) : (
               <p className="text-sm">
-                Photo unavailable. Try Reset Demo Data if this is a sample image.
+                {t('photos.unavailable')}
               </p>
             )}
           </div>
         )}
         {hasNeighbors && (
           <p className="mt-2 text-center text-xs font-semibold uppercase tracking-wide text-white/70">
-            {index + 1} of {sequence.length}
+            {t('photos.of', { index: index + 1, total: sequence.length })}
           </p>
         )}
 
         <div className="mt-4 space-y-3 rounded-2xl bg-white/10 p-4 text-white">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">
-              <span className="mb-1.5 block font-semibold">Photo name</span>
+              <span className="mb-1.5 block font-semibold">{t('photos.name')}</span>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Name this photo"
+                placeholder={t('photos.nameThis')}
                 className="h-11 w-full rounded-xl border border-white/20 bg-black/30 px-3 text-white placeholder:text-white/50"
               />
             </label>
             <label className="block text-sm">
-              <span className="mb-1.5 block font-semibold">Group</span>
+              <span className="mb-1.5 block font-semibold">{t('photos.group')}</span>
               <select
                 value={groupId}
                 onChange={(e) => setGroupId(e.target.value)}
                 className="h-11 w-full rounded-xl border border-white/20 bg-black/30 px-3 text-white"
               >
-                <option value="">Ungrouped</option>
+                <option value="">{t('common.ungrouped')}</option>
                 {jobGroups.map((group) => (
                   <option key={group.id} value={group.id}>
                     {group.name}
                   </option>
                 ))}
-                <option value={NEW_GROUP}>New group…</option>
+                <option value={NEW_GROUP}>{t('photos.newGroup')}</option>
               </select>
             </label>
           </div>
           {groupId === NEW_GROUP && (
             <label className="block text-sm">
-              <span className="mb-1.5 block font-semibold">New group name</span>
+              <span className="mb-1.5 block font-semibold">{t('photos.newGroupName')}</span>
               <input
                 value={newGroupName}
                 onChange={(e) => setNewGroupName(e.target.value)}
-                placeholder="Kitchen, Exterior, Punch list…"
+                placeholder={t('photos.groupPlaceholder')}
                 className="h-11 w-full rounded-xl border border-white/20 bg-black/30 px-3 text-white placeholder:text-white/50"
               />
             </label>
@@ -242,7 +244,7 @@ export function Lightbox({
           {error && <p className="text-sm text-rose-200">{error}</p>}
           <div className="flex justify-end">
             <Button type="button" onClick={() => void saveDetails()} disabled={saving || !dirty}>
-              {saving ? 'Saving…' : 'Save details'}
+              {saving ? t('common.saving') : t('photos.saveDetails')}
             </Button>
           </div>
         </div>

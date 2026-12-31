@@ -1,6 +1,16 @@
 import { PhotoThumb } from './ui/PhotoThumb'
+import { useLocale } from '../context/LocaleContext'
 import { groupedPhotos, photoDisplayName } from '../lib/photoGroups'
-import type { Job, JobPhoto, PhotoGroup } from '../types'
+import type { Job, JobPhoto, PhotoCategory, PhotoGroup } from '../types'
+import type { MessageKey } from '../i18n'
+
+const CATEGORY_KEYS: Record<PhotoCategory, MessageKey> = {
+  before: 'photo.before',
+  estimation: 'photo.estimation',
+  progress: 'photo.progress',
+  after: 'photo.after',
+  issue: 'photo.issue',
+}
 
 export function PhotoGallery({
   photos,
@@ -17,6 +27,7 @@ export function PhotoGallery({
   onPhotoClick: (photo: JobPhoto) => void
   showJobName?: boolean
 }) {
+  const { t } = useLocale()
   const sections = groupedPhotos(photos, groups, jobId)
 
   return (
@@ -28,7 +39,9 @@ export function PhotoGallery({
               {section.name}
             </h3>
             <p className="text-xs text-ink-muted">
-              {section.photos.length} photo{section.photos.length === 1 ? '' : 's'}
+              {t(section.photos.length === 1 ? 'photos.countOne' : 'photos.countMany', {
+                count: section.photos.length,
+              })}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -39,7 +52,7 @@ export function PhotoGallery({
                   <PhotoThumb photo={photo} onClick={() => onPhotoClick(photo)} />
                   <p className="truncate px-0.5 text-xs text-ink-muted">
                     <span className="font-medium text-ink">{photoDisplayName(photo)}</span>
-                    <span className="capitalize"> · {photo.category}</span>
+                    <span> · {t(CATEGORY_KEYS[photo.category])}</span>
                     {job ? ` · ${job.name}` : ''}
                   </p>
                 </div>

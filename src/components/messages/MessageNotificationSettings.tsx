@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { useAuth } from '../../context/AuthContext'
+import { useLocale } from '../../context/LocaleContext'
+import type { MessageKey } from '../../i18n'
 import {
   DEFAULT_TIMEZONE,
-  WEEKDAY_LABELS,
   WEEKDAYS,
   defaultPreferences,
   loadMessageNotificationPreferences,
@@ -22,6 +23,7 @@ interface Props {
 
 export function MessageNotificationSettings({ onClose }: Props) {
   const { session } = useAuth()
+  const { t } = useLocale()
   const userId = session?.user.id
   const [prefs, setPrefs] = useState<MessageNotificationPreferences>(defaultPreferences)
   const [loading, setLoading] = useState(true)
@@ -39,7 +41,7 @@ export function MessageNotificationSettings({ onClose }: Props) {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Could not load notification settings')
+          setError(err instanceof Error ? err.message : t('alerts.loadFailed'))
         }
       })
       .finally(() => {
@@ -73,7 +75,7 @@ export function MessageNotificationSettings({ onClose }: Props) {
       })
       setSaved(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save notification settings')
+      setError(err instanceof Error ? err.message : t('alerts.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -83,19 +85,16 @@ export function MessageNotificationSettings({ onClose }: Props) {
     <Card className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 animate-fade-up">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-bold text-ink">Notification hours</h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            Choose the days and hours when message alerts can appear. Messages still arrive in the
-            app during quiet hours.
-          </p>
+          <h2 className="font-display text-xl font-bold text-ink">{t('alerts.hoursTitle')}</h2>
+          <p className="mt-1 text-sm text-ink-muted">{t('alerts.hoursHint')}</p>
         </div>
         <Button type="button" size="sm" variant="outline" onClick={onClose}>
-          Done
+          {t('alerts.done')}
         </Button>
       </div>
 
       {loading ? (
-        <p className="text-sm text-ink-muted">Loading your schedule…</p>
+        <p className="text-sm text-ink-muted">{t('alerts.loading')}</p>
       ) : (
         <>
           <label className="flex items-start gap-3 rounded-md border border-border p-3">
@@ -109,10 +108,8 @@ export function MessageNotificationSettings({ onClose }: Props) {
               }}
             />
             <span>
-              <span className="block text-sm font-semibold text-ink">Use a weekly schedule</span>
-              <span className="mt-0.5 block text-xs text-ink-muted">
-                Off means alerts can arrive at any time. On uses the days and hours below.
-              </span>
+              <span className="block text-sm font-semibold text-ink">{t('alerts.weekly')}</span>
+              <span className="mt-0.5 block text-xs text-ink-muted">{t('alerts.weeklyHint')}</span>
             </span>
           </label>
 
@@ -130,7 +127,7 @@ export function MessageNotificationSettings({ onClose }: Props) {
                 }))
               }}
             >
-              Weekdays 7am–6pm
+              {t('alerts.weekdays')}
             </Button>
             <Button
               type="button"
@@ -145,13 +142,13 @@ export function MessageNotificationSettings({ onClose }: Props) {
                 }))
               }}
             >
-              Always
+              {t('alerts.always')}
             </Button>
           </div>
 
           <label className="block">
             <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-              Time zone
+              {t('alerts.timezone')}
             </span>
             <input
               type="text"
@@ -163,7 +160,7 @@ export function MessageNotificationSettings({ onClose }: Props) {
               className="mt-1 h-11 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
             />
             <span className="mt-1 block text-xs text-ink-muted">
-              Defaults to Pacific Time. Change this if you are working in another time zone.
+              {t('alerts.timezoneHint')}
             </span>
           </label>
 
@@ -181,7 +178,7 @@ export function MessageNotificationSettings({ onClose }: Props) {
                         disabled={!prefs.scheduleEnabled}
                         onChange={(event) => updateDay(day, { enabled: event.target.checked })}
                       />
-                      {WEEKDAY_LABELS[day]}
+                      {t(`day.${day}` as MessageKey)}
                     </label>
                     <label className="flex items-center gap-2 text-xs text-ink-muted">
                       <input
@@ -191,14 +188,14 @@ export function MessageNotificationSettings({ onClose }: Props) {
                         disabled={!prefs.scheduleEnabled || !window.enabled}
                         onChange={(event) => updateDay(day, { allDay: event.target.checked })}
                       />
-                      All day
+                      {t('alerts.allDay')}
                     </label>
                   </div>
                   {!window.allDay && (
                     <div className="mt-3 grid grid-cols-2 gap-3">
                       <label className="block">
                         <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                          From
+                          {t('alerts.from')}
                         </span>
                         <input
                           type="time"
@@ -210,7 +207,7 @@ export function MessageNotificationSettings({ onClose }: Props) {
                       </label>
                       <label className="block">
                         <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                          Until
+                          {t('alerts.until')}
                         </span>
                         <input
                           type="time"
@@ -224,7 +221,7 @@ export function MessageNotificationSettings({ onClose }: Props) {
                   )}
                   {overnightWindow(window) && (
                     <p className="mt-2 text-xs text-ink-muted">
-                      This window continues past midnight into the next morning.
+                      {t('alerts.overnight')}
                     </p>
                   )}
                 </li>
@@ -233,10 +230,10 @@ export function MessageNotificationSettings({ onClose }: Props) {
           </ul>
 
           {error && <p className="text-sm text-rose">{error}</p>}
-          {saved && <p className="text-sm text-emerald">Schedule saved.</p>}
+          {saved && <p className="text-sm text-emerald">{t('alerts.saved')}</p>}
 
           <Button type="button" disabled={saving || !userId} onClick={() => void save()}>
-            {saving ? 'Saving…' : 'Save schedule'}
+            {saving ? t('common.saving') : t('alerts.save')}
           </Button>
         </>
       )}

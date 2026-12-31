@@ -4,21 +4,23 @@ import { JobCard } from '../components/JobCard'
 import { EmptyState } from '../components/ui/EmptyState'
 import { SearchInput } from '../components/ui/SearchInput'
 import { useApp } from '../context/AppContext'
+import { useLocale } from '../context/LocaleContext'
 import { cn, isToday, isUpcoming } from '../lib/utils'
 
 const filters = [
-  { id: 'all', label: 'All' },
-  { id: 'prospect', label: 'NEW Prospect' },
-  { id: 'today', label: 'Today' },
-  { id: 'upcoming', label: 'Upcoming' },
-  { id: 'in_progress', label: 'In Progress' },
-  { id: 'completed', label: 'Completed' },
+  { id: 'all', labelKey: 'common.all' },
+  { id: 'prospect', labelKey: 'status.prospect' },
+  { id: 'today', labelKey: 'jobs.filterToday' },
+  { id: 'upcoming', labelKey: 'jobs.filterUpcoming' },
+  { id: 'in_progress', labelKey: 'status.in_progress' },
+  { id: 'completed', labelKey: 'status.completed' },
 ] as const
 
 type FilterId = (typeof filters)[number]['id']
 
 export function JobsPage() {
   const { data } = useApp()
+  const { t } = useLocale()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterId>('all')
 
@@ -65,17 +67,15 @@ export function JobsPage() {
   return (
     <div className="space-y-6">
       <header className="animate-fade-up">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">My Jobs</h1>
-        <p className="mt-1 text-ink-muted">
-          Search and filter your assigned jobs across San Jose, Los Gatos, Campbell, and nearby South Bay cities.
-        </p>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{t('jobs.title')}</h1>
+        <p className="mt-1 text-ink-muted">{t('jobs.subtitle')}</p>
       </header>
 
       <div className="space-y-3 animate-fade-up stagger-1">
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Search jobs, customers, addresses…"
+          placeholder={t('jobs.search')}
         />
         <div className="flex gap-2 overflow-x-auto pb-1">
           {filters.map((f) => (
@@ -90,7 +90,7 @@ export function JobsPage() {
                   : 'border border-gold-line/40 bg-surface-raised text-ink-muted hover:border-gold-line',
               )}
             >
-              {f.label}
+              {t(f.labelKey)}
             </button>
           ))}
         </div>
@@ -99,8 +99,8 @@ export function JobsPage() {
       {jobs.length === 0 ? (
         <EmptyState
           icon={<Briefcase className="h-6 w-6" />}
-          title="No jobs match"
-          description="Try a different search or filter to find your assignment."
+          title={t('jobs.none')}
+          description={t('jobs.noneHint')}
         />
       ) : (
         <div className="grid gap-4 animate-fade-up stagger-2">

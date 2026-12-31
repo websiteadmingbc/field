@@ -130,7 +130,7 @@ export function AdminProjectsPage() {
                       {` · ${docCounts[p.id] ?? 0} docs`}
                     </p>
                   </div>
-                  <StatusBadge status={p.status} />
+                  <StatusBadge status={p.status} localized={false} />
                 </Link>
               </li>
             ))}

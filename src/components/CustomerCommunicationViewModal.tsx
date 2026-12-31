@@ -1,28 +1,30 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useLocale } from '../context/LocaleContext'
 import { formatShortDate, formatTime } from '../lib/utils'
 import type { CustomerCommunication } from '../types'
+import type { MessageKey } from '../i18n'
 import { Button } from './ui/Button'
 
-const MESSAGE_TYPE_LABELS: Record<CustomerCommunication['messageType'], string> = {
-  text: 'Text',
-  email: 'Email',
-  phone: 'Phone conversation',
-  other: 'Other',
+const MESSAGE_TYPE_KEYS: Record<CustomerCommunication['messageType'], MessageKey> = {
+  text: 'comm.text',
+  email: 'comm.email',
+  phone: 'comm.phoneConversation',
+  other: 'comm.other',
 }
 
-const PRIORITY_LABELS: Record<CustomerCommunication['priority'], string> = {
-  low: 'Low',
-  normal: 'Normal',
-  high: 'High',
-  urgent: 'Urgent',
+const PRIORITY_KEYS: Record<CustomerCommunication['priority'], MessageKey> = {
+  low: 'comm.low',
+  normal: 'comm.normal',
+  high: 'comm.high',
+  urgent: 'comm.urgent',
 }
 
-const VISIBILITY_LABELS: Record<CustomerCommunication['visibility'], string> = {
-  all: 'All (anyone on the job)',
-  supervisor: 'Supervisor+',
-  operations: 'Operations (GM / Ops / Admin)',
+const VISIBILITY_KEYS: Record<CustomerCommunication['visibility'], MessageKey> = {
+  all: 'comm.visibilityAll',
+  supervisor: 'comm.visibilitySupervisor',
+  operations: 'comm.visibilityOps',
 }
 
 export function CustomerCommunicationViewModal({
@@ -32,6 +34,7 @@ export function CustomerCommunicationViewModal({
   communication: CustomerCommunication | null
   onClose: () => void
 }) {
+  const { t } = useLocale()
   useEffect(() => {
     if (!communication) return
 
@@ -68,7 +71,7 @@ export function CustomerCommunicationViewModal({
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-              Customer communication
+              {t('comm.title')}
             </p>
             <h2
               id="customer-comm-view-title"
@@ -80,14 +83,14 @@ export function CustomerCommunicationViewModal({
               {formatShortDate(c.communicatedOn)}
               {c.communicatedAt ? ` · ${formatTime(c.communicatedAt.slice(0, 5))}` : ''}
               {' · '}
-              {PRIORITY_LABELS[c.priority]}
+              {t(PRIORITY_KEYS[c.priority])}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-md p-2 text-ink-muted hover:bg-surface hover:text-ink"
-            aria-label="Close"
+            aria-label={t('common.close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -97,40 +100,40 @@ export function CustomerCommunicationViewModal({
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                Sender
+                {t('comm.sender')}
               </dt>
               <dd className="mt-1 text-ink">{c.senderName}</dd>
             </div>
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                Message type
+                {t('comm.type')}
               </dt>
-              <dd className="mt-1 text-ink">{MESSAGE_TYPE_LABELS[c.messageType]}</dd>
+              <dd className="mt-1 text-ink">{t(MESSAGE_TYPE_KEYS[c.messageType])}</dd>
             </div>
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                Device
+                {t('comm.device')}
               </dt>
               <dd className="mt-1 text-ink">{c.deviceType || '—'}</dd>
             </div>
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                Visibility
+                {t('comm.visibility')}
               </dt>
-              <dd className="mt-1 text-ink">{VISIBILITY_LABELS[c.visibility]}</dd>
+              <dd className="mt-1 text-ink">{t(VISIBILITY_KEYS[c.visibility])}</dd>
             </div>
           </dl>
 
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-              Message
+              {t('comm.message')}
             </p>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink">{c.body}</p>
           </div>
 
           <div className="flex justify-end pt-1">
             <Button type="button" variant="outline" onClick={onClose}>
-              Close
+              {t('common.close')}
             </Button>
           </div>
         </div>

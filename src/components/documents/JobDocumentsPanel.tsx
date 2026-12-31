@@ -15,6 +15,7 @@ import {
   Scale,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
+import { useLocale } from '../../context/LocaleContext'
 import {
   documentsToMetadataCsv,
   downloadCloseoutPackage,
@@ -57,7 +58,6 @@ import type {
   LibraryDocument,
 } from '../../types/documents'
 import {
-  DOCUMENT_STATUS_LABELS,
   DOCUMENT_VISIBILITY_LABELS,
   MAX_IMPORT_BATCH,
   formatFileSize,
@@ -105,6 +105,7 @@ export function JobDocumentsPanel({
   canPin = false,
 }: Props) {
   const remote = isSupabaseConfigured()
+  const { t } = useLocale()
   const { pushNotification, data } = useApp()
   const [categories, setCategories] = useState<DocumentCategory[]>([])
   const [docs, setDocs] = useState<LibraryDocument[]>([])
@@ -152,11 +153,11 @@ export function JobDocumentsPanel({
       setDocs(list)
       setPins(pinned)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load documents')
+      setError(e instanceof Error ? e.message : t('docs.loadFailed'))
     } finally {
       setLoading(false)
     }
-  }, [remote, jobId, fieldMode, canManage, canUploadSubmittals, canPin, view, categoryFilter, query])
+  }, [remote, jobId, fieldMode, canManage, canUploadSubmittals, canPin, view, categoryFilter, query, t])
 
   useEffect(() => {
     void load()
@@ -340,7 +341,7 @@ export function JobDocumentsPanel({
         ? previewUrl
         : await getDocumentSignedUrl(path)
     if (!url) {
-      setError('Could not create download link')
+      setError(t('docs.downloadLinkFailed'))
       return
     }
     await logDocumentDownload(doc.id, ver?.id ?? doc.current_version_id)
@@ -351,8 +352,8 @@ export function JobDocumentsPanel({
     return (
       <EmptyState
         icon={<FileText className="h-6 w-6" />}
-        title="Document library unavailable"
-        description="Connect Supabase to store job documents."
+        title={t('docs.unavailable')}
+        description={t('docs.unavailableHint')}
       />
     )
   }
@@ -363,28 +364,28 @@ export function JobDocumentsPanel({
         <SectionHeader
           title={
             canUploadSubmittals && !canManage
-              ? 'Shared docs & submittals'
+              ? t('docs.sharedTitle')
               : fieldMode && !canManage
-                ? 'Current docs'
-                : 'Documents'
+                ? t('docs.currentTitle')
+                : t('docs.title')
           }
           subtitle={
             canUploadSubmittals && !canManage
-              ? 'Docs shared with you · upload Submittals for this assigned job'
+              ? t('docs.sharedHint')
               : fieldMode && !canManage
-                ? 'Latest field-visible plans, permits, and safety docs · pin for offline'
-                : `${jobName} · revisions, archive, export, share`
+                ? t('docs.currentHint')
+                : t('docs.manageHint', { job: jobName })
           }
         />
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
             <RefreshCw className="h-4 w-4" />
-            Refresh
+            {t('docs.refresh')}
           </Button>
           {(canManage || canUploadSubmittals) && (
             <Button type="button" size="sm" onClick={() => setImportOpen(true)}>
               <Plus className="h-4 w-4" />
-              {canUploadSubmittals && !canManage ? 'Upload submittal' : 'Import'}
+              {canUploadSubmittals && !canManage ? t('docs.uploadSubmittal') : 'Import'}
             </Button>
           )}
           {canManage && (
@@ -435,7 +436,7 @@ export function JobDocumentsPanel({
       {canPin && pins.length > 0 && (
         <div className="rounded-2xl border border-gold-line/40 bg-teal-soft/20 p-3">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-teal">
-            Pinned offline · {pins.length}
+            {t('docs.pinnedOffline', { count: pins.length })}
           </p>
           <ul className="space-y-2">
             {pins.map((p) => (
@@ -448,7 +449,7 @@ export function JobDocumentsPanel({
                   <span className="min-w-0">
                     <span className="block truncate font-semibold text-ink">{p.title}</span>
                     <span className="text-xs text-ink-muted">
-                      {p.categoryName} · {p.revLabel} · offline
+                      {p.categoryName} · {p.revLabel} · {t('docs.offline')}
                     </span>
                   </span>
                 </button>
@@ -533,7 +534,7 @@ export function JobDocumentsPanel({
       )}
 
       {loading ? (
-        <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">Loading…</p>
+        <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">{t('common.loading')}</p>
       ) : docs.length === 0 ? (
         <EmptyState
           icon={<FileText className="h-6 w-6" />}
@@ -542,7 +543,7 @@ export function JobDocumentsPanel({
               ? 'Trash is empty'
               : view === 'archived'
                 ? 'No archived documents'
-                : 'No documents yet'
+                : t('docs.none')
           }
           description={
             view === 'trashed'
@@ -550,8 +551,8 @@ export function JobDocumentsPanel({
               : view === 'archived'
                 ? 'Archived documents are read-only until restored.'
                 : canManage
-                  ? 'Import contracts, drawings, permits, and more for this job.'
-                  : 'Field docs will show here when uploaded for this job.'
+                  ? t('docs.importEmpty')
+                  : t('docs.fieldEmpty')
           }
           action={
             (canManage || canUploadSubmittals) && view === 'active' ? (
@@ -560,7 +561,7 @@ export function JobDocumentsPanel({
                 className="text-sm font-semibold text-teal hover:underline"
                 onClick={() => setImportOpen(true)}
               >
-                {canUploadSubmittals && !canManage ? 'Upload submittal' : 'Import documents'}
+                {canUploadSubmittals && !canManage ? t('docs.uploadSubmittal') : t('docs.importDocuments')}
               </button>
             ) : undefined
           }
@@ -580,7 +581,7 @@ export function JobDocumentsPanel({
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-ink">{d.title}</p>
                   <p className="truncate text-xs text-ink-muted">
-                    {d.category?.name ?? 'Document'} · {d.current_version?.rev_label ?? 'R0'}
+                    {d.category?.name ?? t('common.document')} · {d.current_version?.rev_label ?? 'R0'}
                   </p>
                 </div>
               </button>
@@ -638,7 +639,11 @@ export function JobDocumentsPanel({
                           ? formatFileSize(d.current_version.size_bytes)
                           : '—'}{' '}
                         · {formatRelative(d.updated_at)}
-                        {d.status !== 'active' ? ` · ${DOCUMENT_STATUS_LABELS[d.status]}` : ''}
+                        {d.status !== 'active'
+                          ? ` · ${
+                              d.status === 'archived' ? t('docs.statusArchived') : t('docs.statusTrash')
+                            }`
+                          : ''}
                         {d.retain_until ? ` · retain to ${d.retain_until}` : ''}
                       </p>
                     </button>
@@ -648,7 +653,7 @@ export function JobDocumentsPanel({
                         variant="ghost"
                         size="sm"
                         onClick={() => setSelected(d)}
-                        aria-label="View"
+                        aria-label={t('docs.view')}
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
@@ -657,7 +662,7 @@ export function JobDocumentsPanel({
                         variant="ghost"
                         size="sm"
                         onClick={() => void onDownload(d)}
-                        aria-label="Download"
+                        aria-label={t('docs.download')}
                       >
                         <Download className="h-4 w-4" />
                       </Button>
@@ -1095,6 +1100,7 @@ function DocumentDrawer({
   onSaved: () => Promise<void>
   onRefreshSelected: () => Promise<void>
 }) {
+  const { t } = useLocale()
   const [title, setTitle] = useState(doc.title)
   const [categoryId, setCategoryId] = useState(doc.category_id)
   const [visibility, setVisibility] = useState(doc.visibility)
@@ -1177,12 +1183,12 @@ function DocumentDrawer({
         <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wider text-teal">
-              {doc.category?.name ?? 'Document'}
+              {doc.category?.name ?? t('common.document')}
               {doc.legal_hold ? ' · Legal hold' : ''}
             </p>
             <h3 className="truncate font-display text-xl font-semibold text-ink">{doc.title}</h3>
           </div>
-          <button type="button" onClick={onClose} className="rounded-md p-2 hover:bg-surface-raised" aria-label="Close">
+          <button type="button" onClick={onClose} className="rounded-md p-2 hover:bg-surface-raised" aria-label={t('common.close')}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -1196,22 +1202,28 @@ function DocumentDrawer({
             ) : (
               <div className="flex h-40 flex-col items-center justify-center gap-2 text-ink-muted">
                 <FileText className="h-8 w-8" />
-                <p className="text-sm">Preview not available — download to open</p>
+                <p className="text-sm">{t('docs.previewUnavailable')}</p>
               </div>
             )}
           </div>
 
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Revision</dt>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{t('docs.revision')}</dt>
               <dd className="font-semibold">{doc.current_version?.rev_label ?? 'R0'}</dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Status</dt>
-              <dd className="font-semibold">{DOCUMENT_STATUS_LABELS[doc.status as DocumentStatus]}</dd>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{t('docs.status')}</dt>
+              <dd className="font-semibold">
+                {doc.status === 'archived'
+                  ? t('docs.statusArchived')
+                  : doc.status === 'trashed'
+                    ? t('docs.statusTrash')
+                    : t('docs.statusActive')}
+              </dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">File</dt>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{t('docs.file')}</dt>
               <dd className="truncate font-semibold">
                 {doc.current_version?.file_name_original ?? '—'}
                 {doc.current_version ? ` · ${formatFileSize(doc.current_version.size_bytes)}` : ''}
@@ -1394,7 +1406,7 @@ function DocumentDrawer({
         <div className="flex flex-wrap gap-2 border-t border-border px-4 py-3">
           <Button type="button" size="sm" onClick={() => onDownload()}>
             <Download className="h-4 w-4" />
-            Download
+            {t('docs.download')}
           </Button>
           {canHold && (
             <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => void toggleHold()}>

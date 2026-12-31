@@ -25,6 +25,8 @@
             stored === 'light' || stored === 'dark' ? stored : 'dark';
           if (theme === 'dark') document.documentElement.classList.add('dark');
           document.documentElement.style.colorScheme = theme;
+          var language = localStorage.getItem('britton-field-language');
+          if (language === 'es') document.documentElement.lang = 'es-MX';
         } catch (e) {
           document.documentElement.classList.add('dark');
         }

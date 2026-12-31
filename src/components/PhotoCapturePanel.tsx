@@ -2,16 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, Upload } from 'lucide-react'
 import { Button } from './ui/Button'
 import { useApp } from '../context/AppContext'
+import { useLocale } from '../context/LocaleContext'
 import { groupsForJob } from '../lib/photoGroups'
 import { isLikelyImageFile } from '../lib/supabase/photos'
 import type { PhotoCategory } from '../types'
+import type { MessageKey } from '../i18n'
 
-const categories: Array<{ id: PhotoCategory; label: string }> = [
-  { id: 'before', label: 'Before' },
-  { id: 'estimation', label: 'Estimation' },
-  { id: 'progress', label: 'Progress' },
-  { id: 'after', label: 'After' },
-  { id: 'issue', label: 'Issue' },
+const categories: Array<{ id: PhotoCategory; labelKey: MessageKey }> = [
+  { id: 'before', labelKey: 'photo.before' },
+  { id: 'estimation', labelKey: 'photo.estimation' },
+  { id: 'progress', labelKey: 'photo.progress' },
+  { id: 'after', labelKey: 'photo.after' },
+  { id: 'issue', labelKey: 'photo.issue' },
 ]
 
 const NEW_GROUP = '__new__'
@@ -50,6 +52,7 @@ export function PhotoCapturePanel({
   onUploaded?: () => void
 }) {
   const { data, addPhoto, createPhotoGroup } = useApp()
+  const { t } = useLocale()
   const [selectedJobId, setSelectedJobId] = useState(jobId)
   const [category, setCategory] = useState<PhotoCategory>(defaultCategory)
   const [groupId, setGroupId] = useState('')
@@ -89,11 +92,11 @@ export function PhotoCapturePanel({
   async function handleFiles(files: FileList | null, input: HTMLInputElement | null) {
     if (!files?.length) return
     if (!activeJobId) {
-      setError('Select a job before capturing. Photos are stored in the library and linked to that job.')
+      setError(t('photos.needJob'))
       return
     }
     if (groupId === NEW_GROUP && !newGroupName.trim()) {
-      setError('Enter a name for the new group.')
+      setError(t('photos.needGroupName'))
       return
     }
     setError(null)
@@ -114,20 +117,21 @@ export function PhotoCapturePanel({
         saved += 1
       }
       if (saved === 0) {
-        setError('No image was selected.')
+        setError(t('photos.noImage'))
       } else {
         setCaption('')
         setNewGroupName('')
         if (groupId === NEW_GROUP && resolvedGroupId) setGroupId(resolvedGroupId)
         setNotice(
-          `${saved} photo${saved === 1 ? '' : 's'} saved to the library and linked to ${
-            activeJob?.name ?? 'this job'
-          }.`,
+          t(saved === 1 ? 'photos.savedOne' : 'photos.savedMany', {
+            count: saved,
+            job: activeJob?.name ?? t('photos.thisJob'),
+          }),
         )
         onUploaded?.()
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed')
+      setError(err instanceof Error ? err.message : t('photos.uploadFailed'))
     } finally {
       setUploading(false)
       if (input) input.value = ''
@@ -136,18 +140,14 @@ export function PhotoCapturePanel({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-ink-muted">
-        Photos live in one library. Name each shot, put it in a job group, and tag the{' '}
-        <span className="font-semibold text-ink">job</span> and{' '}
-        <span className="font-semibold text-ink">type</span> so it shows on that job automatically.
-      </p>
+      <p className="text-sm text-ink-muted">{t('photos.captureHint')}</p>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
-          <span className="mb-1.5 block font-semibold">Job</span>
+          <span className="mb-1.5 block font-semibold">{t('common.job')}</span>
           {lockedJob ? (
             <div className="flex h-11 items-center rounded-xl border border-gold-line/50 bg-teal-soft px-3 text-sm font-semibold text-teal">
-              {jobName ?? activeJob?.name ?? 'This job'}
+              {jobName ?? activeJob?.name ?? t('photos.thisJob')}
             </div>
           ) : (
             <select
@@ -155,7 +155,7 @@ export function PhotoCapturePanel({
               onChange={(e) => setSelectedJobId(e.target.value)}
               className="h-11 w-full rounded-xl border border-border px-3"
             >
-              <option value="">Select a job…</option>
+              <option value="">{t('photos.selectJob')}</option>
               {data.jobs.map((j) => (
                 <option key={j.id} value={j.id}>
                   {j.name}
@@ -165,31 +165,31 @@ export function PhotoCapturePanel({
           )}
         </label>
         <label className="block text-sm">
-          <span className="mb-1.5 block font-semibold">Group</span>
+          <span className="mb-1.5 block font-semibold">{t('photos.group')}</span>
           <select
             value={groupId}
             onChange={(e) => setGroupId(e.target.value)}
             disabled={!activeJobId}
             className="h-11 w-full rounded-xl border border-border px-3"
           >
-            <option value="">Ungrouped</option>
+            <option value="">{t('common.ungrouped')}</option>
             {jobGroups.map((group) => (
               <option key={group.id} value={group.id}>
                 {group.name}
               </option>
             ))}
-            <option value={NEW_GROUP}>New group…</option>
+            <option value={NEW_GROUP}>{t('photos.newGroup')}</option>
           </select>
         </label>
       </div>
 
       {groupId === NEW_GROUP && (
         <label className="block text-sm">
-          <span className="mb-1.5 block font-semibold">New group name</span>
+          <span className="mb-1.5 block font-semibold">{t('photos.newGroupName')}</span>
           <input
             value={newGroupName}
             onChange={(e) => setNewGroupName(e.target.value)}
-            placeholder="Kitchen, Exterior, Punch list…"
+            placeholder={t('photos.groupPlaceholder')}
             className="h-11 w-full rounded-xl border border-border px-3"
           />
         </label>
@@ -197,7 +197,7 @@ export function PhotoCapturePanel({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
-          <span className="mb-1.5 block font-semibold">Photo tag</span>
+          <span className="mb-1.5 block font-semibold">{t('photos.tag')}</span>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as PhotoCategory)}
@@ -205,17 +205,17 @@ export function PhotoCapturePanel({
           >
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.label}
+                {t(c.labelKey)}
               </option>
             ))}
           </select>
         </label>
         <label className="block text-sm">
-          <span className="mb-1.5 block font-semibold">Photo name</span>
+          <span className="mb-1.5 block font-semibold">{t('photos.name')}</span>
           <input
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
-            placeholder="North wall cabinets"
+            placeholder={t('photos.namePlaceholder')}
             className="h-11 w-full rounded-xl border border-border px-3"
           />
         </label>
@@ -239,7 +239,7 @@ export function PhotoCapturePanel({
           disabled={uploading || !activeJobId}
         >
           <Upload className="h-4 w-4" />
-          {uploading ? 'Uploading…' : 'Upload photo'}
+          {uploading ? t('photos.uploading') : t('photos.upload')}
         </Button>
         <Button
           type="button"
@@ -248,7 +248,7 @@ export function PhotoCapturePanel({
           disabled={uploading || !activeJobId}
         >
           <Camera className="h-4 w-4" />
-          Take photo
+          {t('photos.take')}
         </Button>
         <input
           ref={fileRef}

@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { t } from '../i18n'
 import { getAuthCallbackUrl } from '../lib/appUrl'
 import { disableMessagePush, syncMessagePush } from '../lib/push'
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase/client'
@@ -101,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithOtp = useCallback(async (email: string) => {
     const supabase = getSupabase()
-    if (!supabase) return { error: 'Supabase is not configured.' }
+    if (!supabase) return { error: t('login.supabaseMissing') }
 
     const redirectTo = getAuthCallbackUrl()
     // Invite-only: do not create Auth users from the login form.
@@ -118,20 +119,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const message = error.message ?? ''
     if (/signups?\s+not\s+allowed\s+for\s+this\s+instance|signup_disabled/i.test(message)) {
       return {
-        error:
-          'This invite is not finished yet. Ask Operations to open System Access and tap Reset invite.',
+        error: t('login.inviteUnfinished'),
       }
     }
     if (/signups?\s+not\s+allowed|user\s+not\s+found|unable to (find|create)|not registered/i.test(message)) {
       return {
-        error:
-          'This email is not invited. Ask an Owner/Admin, General Manager, or Operations Manager to send an invite from Operations.',
+        error: t('login.notInvited'),
       }
     }
     if (/rate limit|over_email_send_rate_limit/i.test(message)) {
       return {
-        error:
-          'A sign-in email could not be sent right now. If you already have a code, enter it below. Otherwise ask Operations to send a sign-in link.',
+        error: t('login.rateLimit'),
       }
     }
     return { error: message }
@@ -139,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyEmailOtp = useCallback(async (email: string, token: string) => {
     const supabase = getSupabase()
-    if (!supabase) return { error: 'Supabase is not configured.' }
+    if (!supabase) return { error: t('login.supabaseMissing') }
 
     const { error } = await supabase.auth.verifyOtp({
       email: email.trim().toLowerCase(),

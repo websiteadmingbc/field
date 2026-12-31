@@ -11,6 +11,7 @@ import { Button } from '../components/ui/Button'
 import { Card, SectionHeader } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { useApp } from '../context/AppContext'
+import { useLocale } from '../context/LocaleContext'
 import { cn, formatRelative } from '../lib/utils'
 import type { NotificationType } from '../types'
 
@@ -26,6 +27,7 @@ const icons: Record<NotificationType, typeof Bell> = {
 
 export function NotificationsPage() {
   const { data, markNotificationRead, markAllNotificationsRead, unreadCount, getJob } = useApp()
+  const { t } = useLocale()
   const notifications = [...data.notifications].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt),
   )
@@ -35,15 +37,13 @@ export function NotificationsPage() {
       <header className="flex flex-wrap items-end justify-between gap-3 animate-fade-up">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
-            Updates
+            {t('updates.title')}
           </h1>
-          <p className="mt-1 text-ink-muted">
-            Useful job information — not monitoring alerts.
-          </p>
+          <p className="mt-1 text-ink-muted">{t('updates.subtitle')}</p>
         </div>
         {unreadCount > 0 && (
           <Button variant="outline" size="sm" onClick={markAllNotificationsRead}>
-            Mark all read
+            {t('updates.markAll')}
           </Button>
         )}
       </header>
@@ -51,15 +51,15 @@ export function NotificationsPage() {
       {notifications.length === 0 ? (
         <EmptyState
           icon={<Bell className="h-6 w-6" />}
-          title="You're all caught up"
-          description="New job updates will show up here."
+          title={t('updates.caughtUp')}
+          description={t('updates.caughtUpHint')}
         />
       ) : (
         <Card className="divide-y divide-border animate-fade-up stagger-1">
           <div className="px-5 py-3">
             <SectionHeader
-              title={`${unreadCount} unread`}
-              subtitle={`${notifications.length} total`}
+              title={t('updates.unread', { count: unreadCount })}
+              subtitle={t('updates.total', { count: notifications.length })}
             />
           </div>
           {notifications.map((n) => {
@@ -103,7 +103,7 @@ export function NotificationsPage() {
                     </Link>
                   )}
                   {!n.read && (
-                    <p className="mt-1 text-[11px] font-medium text-teal">Tap to mark read</p>
+                    <p className="mt-1 text-[11px] font-medium text-teal">{t('updates.tapRead')}</p>
                   )}
                 </div>
               </button>

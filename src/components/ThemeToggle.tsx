@@ -1,4 +1,5 @@
 import { Moon, Sun } from 'lucide-react'
+import { useLocale } from '../context/LocaleContext'
 import { useTheme } from '../context/ThemeContext'
 import { cn } from '../lib/utils'
 
@@ -10,6 +11,7 @@ export function ThemeToggle({
   className?: string
 }) {
   const { theme, toggleTheme } = useTheme()
+  const { t } = useLocale()
   const isDark = theme === 'dark'
 
   if (variant === 'icon') {
@@ -21,8 +23,8 @@ export function ThemeToggle({
           'flex h-10 w-10 items-center justify-center rounded-xl border border-border text-ink transition hover:bg-surface',
           className,
         )}
-        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        title={isDark ? 'Light mode' : 'Dark mode'}
+        aria-label={isDark ? t('theme.toLight') : t('theme.toDark')}
+        title={isDark ? t('theme.light') : t('theme.dark')}
       >
         {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
       </button>
@@ -38,10 +40,10 @@ export function ThemeToggle({
           'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/70 transition hover:bg-white/5 hover:text-white',
           className,
         )}
-        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        aria-label={isDark ? t('theme.toLight') : t('theme.toDark')}
       >
         {isDark ? <Sun className="h-5 w-5 shrink-0" /> : <Moon className="h-5 w-5 shrink-0" />}
-        <span>{isDark ? 'Light mode' : 'Dark mode'}</span>
+        <span>{isDark ? t('theme.light') : t('theme.dark')}</span>
       </button>
     )
   }
@@ -56,7 +58,7 @@ export function ThemeToggle({
       )}
     >
       {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-      {isDark ? 'Light mode' : 'Dark mode'}
+      {isDark ? t('theme.light') : t('theme.dark')}
     </button>
   )
 }

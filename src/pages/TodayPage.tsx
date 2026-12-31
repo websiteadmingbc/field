@@ -4,6 +4,7 @@ import { JobCard } from '../components/JobCard'
 import { Card, SectionHeader } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { useApp } from '../context/AppContext'
+import { useLocale } from '../context/LocaleContext'
 import {
   formatDate,
   formatRelative,
@@ -13,6 +14,7 @@ import {
 
 export function TodayPage() {
   const { data, currentUser, unreadCount } = useApp()
+  const { t } = useLocale()
   const today = todayISO()
   const todaysJobs = data.jobs
     .filter((j) => j.scheduledDate === today && j.status !== 'completed' && j.status !== 'prospect')
@@ -26,7 +28,7 @@ export function TodayPage() {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 5)
 
-  const firstName = currentUser?.name.split(' ')[0] ?? 'there'
+  const firstName = currentUser?.name.split(' ')[0] ?? t('greeting.there')
 
   return (
     <div className="space-y-8">
@@ -39,14 +41,12 @@ export function TodayPage() {
             <h1 className="mt-2 font-display text-4xl font-bold uppercase tracking-[0.04em] text-ink sm:text-5xl">
               Britton <span className="text-teal">Field</span>
             </h1>
-            <p className="mt-3 max-w-lg text-ink-muted">
-              Every job. Every crew. One place. — Your assignments and site info for today.
-            </p>
+            <p className="mt-3 max-w-lg text-ink-muted">{t('today.subtitle')}</p>
           </div>
           <div className="flex items-center gap-2 rounded-2xl border border-border bg-surface-raised px-4 py-3">
             <CalendarDays className="h-5 w-5 text-teal" />
             <div>
-              <p className="text-xs font-medium text-ink-muted">Today</p>
+              <p className="text-xs font-medium text-ink-muted">{t('today.label')}</p>
               <p className="text-sm font-semibold text-ink">{formatDate(today)}</p>
             </div>
           </div>
@@ -56,7 +56,7 @@ export function TodayPage() {
           <div className="rounded-2xl border border-border bg-surface-raised px-4 py-3">
             <p className="text-2xl font-bold text-ink">{todaysJobs.length}</p>
             <p className="text-xs font-medium text-ink-muted">
-              {todaysJobs.length === 1 ? 'job assigned' : 'jobs assigned'} today
+              {todaysJobs.length === 1 ? t('today.jobAssigned') : t('today.jobsAssigned')}
             </p>
           </div>
           {unreadCount > 0 && (
@@ -67,9 +67,11 @@ export function TodayPage() {
               <Bell className="h-5 w-5 text-teal" />
               <div>
                 <p className="text-sm font-semibold text-teal">
-                  {unreadCount} new {unreadCount === 1 ? 'update' : 'updates'}
+                  {unreadCount === 1
+                    ? t('today.newUpdate', { count: unreadCount })
+                    : t('today.newUpdates', { count: unreadCount })}
                 </p>
-                <p className="text-xs text-teal/80">Tap to review</p>
+                <p className="text-xs text-teal/80">{t('today.tapToReview')}</p>
               </div>
             </Link>
           )}
@@ -77,18 +79,15 @@ export function TodayPage() {
       </header>
 
       <section className="animate-fade-up stagger-1">
-        <SectionHeader
-          title="Today's jobs"
-          subtitle="Demonstration data — South Bay sample projects"
-        />
+        <SectionHeader title={t('today.jobsTitle')} subtitle={t('today.jobsSubtitle')} />
         {todaysJobs.length === 0 ? (
           <EmptyState
             icon={<CalendarDays className="h-6 w-6" />}
-            title="No jobs scheduled for today"
-            description="Check My Jobs for upcoming assignments, or open the daily log when you're ready to document work."
+            title={t('today.noJobs')}
+            description={t('today.noJobsHint')}
             action={
               <Link to="/jobs" className="text-sm font-semibold text-teal hover:underline">
-                Browse all jobs
+                {t('today.browseJobs')}
               </Link>
             }
           />
@@ -103,7 +102,7 @@ export function TodayPage() {
 
       {notices.length > 0 && (
         <section className="animate-fade-up stagger-2">
-          <SectionHeader title="Important notices" subtitle="Access, parking, and deliveries" />
+          <SectionHeader title={t('today.notices')} subtitle={t('today.noticesHint')} />
           <div className="space-y-3">
             {notices.map((n, i) => (
               <Card key={`${n.jobId}-${i}`} className="flex gap-3 p-4">
@@ -127,10 +126,10 @@ export function TodayPage() {
 
       <section className="animate-fade-up stagger-3">
         <SectionHeader
-          title="Recent project updates"
+          title={t('today.recent')}
           action={
             <Link to="/notifications" className="text-sm font-semibold text-teal hover:underline">
-              All updates
+              {t('today.allUpdates')}
             </Link>
           }
         />

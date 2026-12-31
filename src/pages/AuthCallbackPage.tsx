@@ -3,10 +3,12 @@ import { Navigate } from 'react-router-dom'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { getSupabase } from '../lib/supabase/client'
 import { useAuth } from '../context/AuthContext'
+import { useLocale } from '../context/LocaleContext'
 import { isOfficeRole } from '../types/auth'
 
 export function AuthCallbackPage() {
   const { configured, profile, ready, session } = useAuth()
+  const { t } = useLocale()
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
 
@@ -17,7 +19,7 @@ export function AuthCallbackPage() {
     }
     const supabase = getSupabase()
     if (!supabase) {
-      setError('Supabase is not configured.')
+      setError(t('login.supabaseMissing'))
       setDone(true)
       return
     }
@@ -45,11 +47,7 @@ export function AuthCallbackPage() {
         const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
         if (exchangeError && !cancelled) {
           const pkce = /code verifier|pkce/i.test(exchangeError.message)
-          setError(
-            pkce
-              ? 'That email link only works in the same browser that requested it. Go back to Sign in and enter the 6-digit code from the email instead — that works on any device.'
-              : exchangeError.message,
-          )
+          setError(pkce ? t('login.pkce') : exchangeError.message)
           setDone(true)
           return
         }
@@ -61,7 +59,7 @@ export function AuthCallbackPage() {
     return () => {
       cancelled = true
     }
-  }, [configured])
+  }, [configured, t])
 
   if (!configured) return <Navigate to="/" replace />
 
@@ -69,7 +67,7 @@ export function AuthCallbackPage() {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-surface">
         <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">
-          Signing you in…
+          {t('login.signingYouIn')}
         </p>
       </div>
     )
@@ -80,7 +78,7 @@ export function AuthCallbackPage() {
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-surface px-4">
         <p className="max-w-md text-center text-rose">{error}</p>
         <a href="/login" className="text-sm font-semibold uppercase tracking-wide text-teal">
-          Back to sign in
+          {t('login.backToSignIn')}
         </a>
       </div>
     )

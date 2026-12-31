@@ -1,9 +1,10 @@
+import { t } from '../i18n'
 import type { JobPhoto, PhotoGroup } from '../types'
 
 export const UNGROUPED_ID = 'ungrouped'
 
 export function photoDisplayName(photo: Pick<JobPhoto, 'caption'>): string {
-  return photo.caption.trim() || 'Untitled'
+  return photo.caption.trim() || t('common.untitled')
 }
 
 export function normalizeGroupName(name: string): string {
@@ -58,7 +59,7 @@ export function groupedPhotos(
   ]
 
   if (ungrouped.length > 0) {
-    sections.push({ id: UNGROUPED_ID, name: 'Ungrouped', photos: ungrouped })
+    sections.push({ id: UNGROUPED_ID, name: t('common.ungrouped'), photos: ungrouped })
   }
 
   return sections

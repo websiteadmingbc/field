@@ -11,19 +11,22 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { SearchInput } from '../components/ui/SearchInput'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
+import { useLocale } from '../context/LocaleContext'
 import { useMessaging, type ConversationSummary } from '../context/MessagingContext'
 import { usePresence } from '../context/PresenceContext'
 import { cn, formatDateTime, messagePreview } from '../lib/utils'
+import type { MessageKey } from '../i18n'
 
-function kindLabel(kind: ConversationSummary['kind']): string {
-  if (kind === 'group') return 'Group'
-  if (kind === 'job') return 'Job'
-  return 'Direct'
+function kindLabelKey(kind: ConversationSummary['kind']): MessageKey {
+  if (kind === 'group') return 'messages.kind.group'
+  if (kind === 'job') return 'messages.kind.job'
+  return 'messages.kind.direct'
 }
 
 export function MessagesPage() {
   const { data, currentUser } = useApp()
   const { isOffice } = useAuth()
+  const { t } = useLocale()
   const { isOnline } = usePresence()
   const {
     ready,
@@ -74,7 +77,7 @@ export function MessagesPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setOpenError(err instanceof Error ? err.message : 'Could not open that conversation')
+          setOpenError(err instanceof Error ? err.message : t('messages.openFailed'))
         }
       })
       .finally(() => {
@@ -150,7 +153,7 @@ export function MessagesPage() {
       setShowArchived(false)
       setParams({ c: id })
     } catch (err) {
-      setOpenError(err instanceof Error ? err.message : 'Could not start that conversation')
+      setOpenError(err instanceof Error ? err.message : t('messages.startFailed'))
     } finally {
       setOpening(false)
     }
@@ -165,7 +168,7 @@ export function MessagesPage() {
       setShowArchived(false)
       setParams({ c: id })
     } catch (err) {
-      setOpenError(err instanceof Error ? err.message : 'Could not open that job chat')
+      setOpenError(err instanceof Error ? err.message : t('messages.jobOpenFailed'))
     } finally {
       setOpening(false)
     }
@@ -182,7 +185,7 @@ export function MessagesPage() {
       setGroupMemberIds([])
       setParams({ c: id })
     } catch (err) {
-      setOpenError(err instanceof Error ? err.message : 'Could not create that group chat')
+      setOpenError(err instanceof Error ? err.message : t('messages.groupCreateFailed'))
     } finally {
       setOpening(false)
     }
@@ -192,7 +195,7 @@ export function MessagesPage() {
     if (!selected) return
     const nextTitle = renameValue.trim()
     if (!nextTitle) {
-      setOpenError('Name the group chat')
+      setOpenError(t('messages.nameGroup'))
       return
     }
     setRenameSaving(true)
@@ -201,7 +204,7 @@ export function MessagesPage() {
       await renameGroupChat(selected.id, nextTitle)
       setRenaming(false)
     } catch (err) {
-      setOpenError(err instanceof Error ? err.message : 'Could not rename that group chat')
+      setOpenError(err instanceof Error ? err.message : t('messages.renameFailed'))
     } finally {
       setRenameSaving(false)
     }
@@ -219,7 +222,7 @@ export function MessagesPage() {
         setShowArchived(false)
       }
     } catch (err) {
-      setOpenError(err instanceof Error ? err.message : 'Could not update that conversation')
+      setOpenError(err instanceof Error ? err.message : t('messages.updateFailed'))
     } finally {
       setArchiving(false)
     }
@@ -227,20 +230,18 @@ export function MessagesPage() {
 
   const threadEmptyLabel = selected
     ? selected.kind === 'group'
-      ? `No messages yet in ${selected.title}.`
+      ? t('messages.emptyGroup', { title: selected.title })
       : selected.kind === 'job'
-        ? 'No job chat messages yet. Everyone who can open this job can read and reply.'
-        : `No messages yet. Only you and ${selected.title} can see this thread.`
-    : 'No messages yet. Send the first one.'
+        ? t('messages.emptyJob')
+        : t('messages.emptyDirect', { title: selected.title })
+    : t('messages.empty')
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-4 lg:gap-6">
       <header className="flex shrink-0 items-center justify-between gap-3 animate-fade-up lg:items-end">
         <div className="min-w-0">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Messages</h1>
-          <p className="mt-1 hidden text-ink-muted lg:block">
-            Start a group chat, message one person, or open a job chat.
-          </p>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{t('messages.title')}</h1>
+          <p className="mt-1 hidden text-ink-muted lg:block">{t('messages.subtitle')}</p>
         </div>
         <Button
           type="button"
@@ -252,7 +253,7 @@ export function MessagesPage() {
           }}
         >
           <Plus className="h-4 w-4" />
-          New
+          {t('messages.new')}
         </Button>
       </header>
 
@@ -271,25 +272,22 @@ export function MessagesPage() {
       {composing && (
         <Card className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5 animate-fade-up">
           <div className="rounded-md border border-border p-4">
-            <p className="text-sm font-semibold text-ink">Group chat</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Name the group, choose people, and start a shared thread. The created date and time
-              stay with the conversation.
-            </p>
+            <p className="text-sm font-semibold text-ink">{t('messages.groupChat')}</p>
+            <p className="mt-1 text-xs text-ink-muted">{t('messages.groupHint')}</p>
             <label className="mt-3 block">
               <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                Group name
+                {t('messages.groupName')}
               </span>
               <input
                 value={groupName}
                 onChange={(event) => setGroupName(event.target.value)}
                 maxLength={80}
-                placeholder="Example: Locust punch list"
+                placeholder={t('messages.groupPlaceholder')}
                 className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-gold-line focus:ring-2 focus:ring-teal-soft"
               />
             </label>
             <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-              People in this group
+              {t('messages.peopleInGroup')}
             </p>
             <ul className="mt-2 space-y-1">
               {people.map((person) => {
@@ -322,20 +320,18 @@ export function MessagesPage() {
               onClick={() => void startNamedGroup()}
             >
               <Users className="h-4 w-4" />
-              Create group chat
+              {t('messages.createGroup')}
             </Button>
           </div>
 
           <div>
-            <p className="text-sm font-semibold text-ink">Team members</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              A private direct message. Only the two of you can see it.
-            </p>
+            <p className="text-sm font-semibold text-ink">{t('messages.teamMembers')}</p>
+            <p className="mt-1 text-xs text-ink-muted">{t('messages.directHint')}</p>
             <div className="mt-2">
               <SearchInput
                 value={peopleQuery}
                 onChange={setPeopleQuery}
-                placeholder="Search crew…"
+                placeholder={t('messages.searchCrew')}
               />
             </div>
             <ul className="mt-3 space-y-1">
@@ -349,7 +345,9 @@ export function MessagesPage() {
                   >
                     <span>
                       <span className="block text-sm font-semibold text-ink">{person.name}</span>
-                      <span className="text-xs text-ink-muted">Direct · {person.role}</span>
+                      <span className="text-xs text-ink-muted">
+                        {t('messages.directRole', { role: person.role })}
+                      </span>
                     </span>
                     {isOffice && <OnlineDot online={isOnline(person.id)} />}
                   </button>
@@ -359,10 +357,8 @@ export function MessagesPage() {
           </div>
 
           <div>
-            <p className="text-sm font-semibold text-ink">Message a job crew</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Opens that job’s chat. Everyone who can open the job can read and reply.
-            </p>
+            <p className="text-sm font-semibold text-ink">{t('messages.jobCrew')}</p>
+            <p className="mt-1 text-xs text-ink-muted">{t('messages.jobCrewHint')}</p>
             <ul className="mt-2 space-y-1">
               {jobs.map((job) => (
                 <li key={job.id}>
@@ -374,7 +370,9 @@ export function MessagesPage() {
                   >
                     <span>
                       <span className="block text-sm font-semibold text-ink">{job.name}</span>
-                      <span className="text-xs text-ink-muted">{job.jobNumber} · Job chat</span>
+                      <span className="text-xs text-ink-muted">
+                        {t('messages.jobSubtitle', { number: job.jobNumber })}
+                      </span>
                     </span>
                   </button>
                 </li>
@@ -397,7 +395,7 @@ export function MessagesPage() {
           )}
         >
           <div className="shrink-0 space-y-2 border-b border-border p-3">
-            <SearchInput value={query} onChange={setQuery} placeholder="Search messages…" />
+            <SearchInput value={query} onChange={setQuery} placeholder={t('messages.search')} />
             <div className="flex gap-1">
               <button
                 type="button"
@@ -407,7 +405,7 @@ export function MessagesPage() {
                   !showArchived ? 'bg-teal-fill text-on-teal' : 'text-ink-muted hover:bg-surface',
                 )}
               >
-                Inbox
+                {t('messages.inbox')}
               </button>
               <button
                 type="button"
@@ -417,22 +415,19 @@ export function MessagesPage() {
                   showArchived ? 'bg-teal-fill text-on-teal' : 'text-ink-muted hover:bg-surface',
                 )}
               >
-                Archived{archivedCount > 0 ? ` · ${archivedCount}` : ''}
+                {t('messages.archived')}
+                {archivedCount > 0 ? ` · ${archivedCount}` : ''}
               </button>
             </div>
           </div>
           {!ready ? (
-            <p className="px-4 py-8 text-sm text-ink-muted">Loading conversations…</p>
+            <p className="px-4 py-8 text-sm text-ink-muted">{t('messages.loading')}</p>
           ) : visible.length === 0 ? (
             <div className="p-4">
               <EmptyState
                 icon={<MessageSquare className="h-6 w-6" />}
-                title={showArchived ? 'No archived conversations' : 'No conversations yet'}
-                description={
-                  showArchived
-                    ? 'Archived threads stay here until they are restored, or a new message arrives.'
-                    : 'Start a group chat, message one person, or open a job chat.'
-                }
+                title={showArchived ? t('messages.noneArchived') : t('messages.none')}
+                description={showArchived ? t('messages.noneArchivedHint') : t('messages.subtitle')}
               />
             </div>
           ) : (
@@ -459,7 +454,7 @@ export function MessagesPage() {
                       </p>
                       <span className="flex shrink-0 items-center gap-1.5">
                         <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
-                          {kindLabel(conversation.kind)}
+                          {t(kindLabelKey(conversation.kind))}
                         </span>
                         {conversation.unreadCount > 0 && (
                           <span className="rounded-full bg-teal-fill px-2 py-0.5 text-[10px] font-bold text-on-teal">
@@ -479,7 +474,7 @@ export function MessagesPage() {
                     <p className="truncate text-[11px] text-ink-subtle">{conversation.audience}</p>
                     <p className="text-[11px] text-ink-subtle">
                       {conversation.kind === 'group'
-                        ? `Created ${formatDateTime(conversation.createdAt)}`
+                        ? t('messages.created', { when: formatDateTime(conversation.createdAt) })
                         : formatDateTime(
                             conversation.lastMessage?.createdAt ?? conversation.updatedAt,
                           )}
@@ -513,12 +508,12 @@ export function MessagesPage() {
                       onChange={(event) => setRenameValue(event.target.value)}
                       maxLength={80}
                       autoFocus
-                      aria-label="Group name"
+                      aria-label={t('messages.groupName')}
                       className="w-full min-w-0 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-semibold text-ink outline-none focus:border-gold-line focus:ring-2 focus:ring-teal-soft sm:flex-1"
                     />
                     <div className="flex items-center gap-2">
                       <Button type="submit" size="sm" disabled={renameSaving || !renameValue.trim()}>
-                        Save
+                        {t('common.save')}
                       </Button>
                       <Button
                         type="button"
@@ -531,7 +526,7 @@ export function MessagesPage() {
                           setOpenError(null)
                         }}
                       >
-                        Cancel
+                        {t('common.cancel')}
                       </Button>
                     </div>
                   </form>
@@ -541,7 +536,7 @@ export function MessagesPage() {
                     {canRenameSelected && (
                       <button
                         type="button"
-                        aria-label="Rename group"
+                        aria-label={t('messages.renameGroup')}
                         className="rounded-md p-1 text-ink-muted hover:bg-surface hover:text-ink"
                         onClick={() => {
                           setRenameValue(selected.title)
@@ -553,14 +548,15 @@ export function MessagesPage() {
                       </button>
                     )}
                     <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
-                      {kindLabel(selected.kind)}
+                      {t(kindLabelKey(selected.kind))}
                     </span>
                   </div>
                 )}
                 <p className="text-xs text-ink-muted">{selected.audience}</p>
                 <p className="mt-1 text-[11px] text-ink-subtle">
-                  {selected.kind === 'group' ? 'Created ' : 'Started '}
-                  {formatDateTime(selected.createdAt)}
+                  {selected.kind === 'group'
+                    ? t('messages.created', { when: formatDateTime(selected.createdAt) })
+                    : t('messages.started', { when: formatDateTime(selected.createdAt) })}
                 </p>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -574,7 +570,7 @@ export function MessagesPage() {
                     variant="outline"
                     onClick={() => navigate(`/jobs/${selected.projectId}`)}
                   >
-                    Open job
+                    {t('messages.openJob')}
                   </Button>
                 )}
                 {canArchiveSelected && (
@@ -588,12 +584,12 @@ export function MessagesPage() {
                     {selected.archived ? (
                       <>
                         <ArchiveRestore className="h-4 w-4" />
-                        Restore
+                        {t('messages.restore')}
                       </>
                     ) : (
                       <>
                         <Archive className="h-4 w-4" />
-                        Archive
+                        {t('messages.archive')}
                       </>
                     )}
                   </Button>
@@ -605,7 +601,7 @@ export function MessagesPage() {
                   className="lg:hidden"
                   onClick={() => setParams({})}
                 >
-                  Back
+                  {t('common.back')}
                 </Button>
               </div>
             </div>

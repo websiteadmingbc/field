@@ -38,6 +38,7 @@ import {
 import type { ChatMessage, Conversation, MessagingSnapshot } from '../types'
 import { useApp } from './AppContext'
 import { useAuth } from './AuthContext'
+import { useLocale } from './LocaleContext'
 
 export interface ConversationSummary extends Conversation {
   title: string
@@ -99,6 +100,7 @@ function unreadFor(
 
 export function MessagingProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth()
+  const { t, locale } = useLocale()
   const { data, currentUser, getContact, getJob, remote } = useApp()
   const userId = currentUser?.id ?? session?.user?.id ?? data.currentUserId
 
@@ -121,7 +123,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
         setError(null)
       } catch (err) {
         console.error(err)
-        setError(err instanceof Error ? err.message : 'Could not load messages')
+        setError(err instanceof Error ? err.message : t('messages.loadFailed'))
       } finally {
         setReady(true)
       }
@@ -131,7 +133,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
     setSnapshot(loadDemoMessaging())
     setError(null)
     setReady(true)
-  }, [remote, session?.user])
+  }, [remote, session?.user, t])
 
   useEffect(() => {
     setReady(false)
@@ -247,13 +249,15 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
           const isEveryone = (conversation.title ?? '').trim().toLowerCase() === 'everyone'
           return {
             ...conversation,
-            title: conversation.title?.trim() || 'Group chat',
-            subtitle: isEveryone ? 'Whole crew' : `Group · ${memberIds.length} people`,
+            title: conversation.title?.trim() || t('messages.groupChat'),
+            subtitle: isEveryone
+              ? t('messages.wholeCrew')
+              : t('messages.groupPeople', { count: memberIds.length }),
             audience: isEveryone
-              ? 'Everyone with a Britton Field account can read and reply'
+              ? t('messages.everyoneAudience')
               : memberNames.length > 0
-                ? `Group chat · ${memberNames.join(', ')}`
-                : 'Group chat · selected people',
+                ? t('messages.groupAudience', { names: memberNames.join(', ') })
+                : t('messages.groupSelected'),
             lastMessage,
             unreadCount,
             otherUserId: null,
@@ -265,11 +269,11 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
           const job = conversation.projectId ? getJob(conversation.projectId) : undefined
           return {
             ...conversation,
-            title: job?.name ?? 'Job chat',
-            subtitle: job ? `${job.jobNumber} · Job chat` : 'Job chat',
+            title: job?.name ?? t('messages.jobChat'),
+            subtitle: job ? t('messages.jobSubtitle', { number: job.jobNumber }) : t('messages.jobChat'),
             audience: job
-              ? `Job chat · everyone who can open ${job.name}`
-              : 'Job chat · everyone who can open this job',
+              ? t('messages.jobAudience', { job: job.name })
+              : t('messages.jobAudienceFallback'),
             lastMessage,
             unreadCount,
             otherUserId: null,
@@ -284,11 +288,13 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
         const other = otherId ? getContact(otherId) : undefined
         return {
           ...conversation,
-          title: other?.name ?? 'Direct message',
-          subtitle: other?.role ? `Direct · ${other.role}` : 'Direct message',
+          title: other?.name ?? t('messages.directMessage'),
+          subtitle: other?.role
+            ? t('messages.directRole', { role: other.role })
+            : t('messages.directMessage'),
           audience: other
-            ? `Direct message · only you and ${other.name}`
-            : 'Direct message · only the two of you',
+            ? t('messages.directAudience', { name: other.name })
+            : t('messages.directAudienceFallback'),
           lastMessage,
           unreadCount,
           otherUserId: otherId,
@@ -300,7 +306,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
         if (b.kind === 'group' && a.kind !== 'group') return 1
         return b.updatedAt.localeCompare(a.updatedAt)
       })
-  }, [snapshot, userId, getContact, getJob])
+  }, [snapshot, userId, getContact, getJob, t, locale])
 
   const unreadCount = useMemo(
     () =>
@@ -321,8 +327,8 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
 
   const openDirect = useCallback(
     async (otherUserId: string) => {
-      if (!userId) throw new Error('Sign in to send a message')
-      if (otherUserId === userId) throw new Error('Choose another person to message')
+      if (!userId) throw new Error(t('messages.signInToSend'))
+      if (otherUserId === userId) throw new Error(t('messages.chooseOther'))
 
       if (remote) {
         const id = await getOrCreateDirectConversation(otherUserId)
@@ -334,7 +340,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
       persistDemo(next.snapshot)
       return next.conversation.id
     },
-    [userId, remote, refresh, snapshot, persistDemo],
+    [userId, remote, refresh, snapshot, persistDemo, t],
   )
 
   const openJobChat = useCallback(
@@ -377,10 +383,10 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
   const createGroupChat = useCallback(
     async (title: string, memberIds: string[]) => {
       const cleanTitle = title.trim()
-      if (!cleanTitle) throw new Error('Name the group chat')
-      if (!userId) throw new Error('Sign in to start a group chat')
+      if (!cleanTitle) throw new Error(t('messages.nameGroup'))
+      if (!userId) throw new Error(t('messages.signInGroup'))
       const others = memberIds.filter((id) => id !== userId)
-      if (others.length === 0) throw new Error('Choose at least one other person for the group')
+      if (others.length === 0) throw new Error(t('messages.choosePerson'))
 
       if (remote) {
         const id = await createRemoteGroupConversation(cleanTitle, others)
@@ -396,25 +402,25 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
       persistDemo(next.snapshot)
       return next.conversation.id
     },
-    [remote, refresh, snapshot, persistDemo, userId],
+    [remote, refresh, snapshot, persistDemo, userId, t],
   )
 
   const renameGroupChat = useCallback(
     async (conversationId: string, title: string) => {
       const cleanTitle = title.trim()
-      if (!cleanTitle) throw new Error('Name the group chat')
-      if (cleanTitle.length > 80) throw new Error('Group name is too long')
-      if (cleanTitle.toLowerCase() === 'everyone') throw new Error('Choose a different group name')
-      if (!userId) throw new Error('Sign in to rename a group chat')
+      if (!cleanTitle) throw new Error(t('messages.nameGroup'))
+      if (cleanTitle.length > 80) throw new Error(t('messages.nameTooLong'))
+      if (cleanTitle.toLowerCase() === 'everyone') throw new Error(t('messages.differentName'))
+      if (!userId) throw new Error(t('messages.signInRename'))
       const conversation = snapshot.conversations.find((item) => item.id === conversationId)
       if (!conversation || conversation.kind !== 'group') {
-        throw new Error('Only group chats can be renamed')
+        throw new Error(t('messages.renameGroupOnly'))
       }
       if ((conversation.title ?? '').trim().toLowerCase() === 'everyone') {
-        throw new Error('The Everyone chat cannot be renamed')
+        throw new Error(t('messages.everyoneLocked'))
       }
       if (conversation.createdBy && conversation.createdBy !== userId) {
-        throw new Error('Only the person who started this group can rename it')
+        throw new Error(t('messages.renameOwnerOnly'))
       }
 
       if (remote) {
@@ -430,12 +436,12 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
 
       persistDemo(renameDemoGroupConversation(snapshot, conversationId, userId, cleanTitle))
     },
-    [userId, remote, snapshot, persistDemo],
+    [userId, remote, snapshot, persistDemo, t],
   )
 
   const setArchived = useCallback(
     async (conversationId: string, archived: boolean) => {
-      if (!userId) throw new Error('Sign in to archive a conversation')
+      if (!userId) throw new Error(t('messages.signInArchive'))
       const conversation = snapshot.conversations.find((item) => item.id === conversationId)
       if (
         conversation &&
@@ -443,7 +449,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
         conversation.createdBy &&
         conversation.createdBy !== userId
       ) {
-        throw new Error('Only the person who started this conversation can archive it')
+        throw new Error(t('messages.archiveOwnerOnly'))
       }
       if (remote) {
         await setRemoteConversationArchived(conversationId, archived)
@@ -459,14 +465,14 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
       }
       persistDemo(setDemoArchived(snapshot, conversationId, userId, archived))
     },
-    [userId, remote, snapshot, persistDemo],
+    [userId, remote, snapshot, persistDemo, t],
   )
 
   const sendMessage = useCallback(
     async (conversationId: string, body: string, files: File[] = []) => {
       const text = body.trim()
       if (!text && files.length === 0) return
-      if (!userId) throw new Error('Sign in to send a message')
+      if (!userId) throw new Error(t('messages.signInToSend'))
 
       if (remote) {
         const message = await sendRemoteMessage({
@@ -507,7 +513,7 @@ export function MessagingProvider({ children }: { children: ReactNode }) {
         ),
       )
     },
-    [userId, remote, snapshot, persistDemo],
+    [userId, remote, snapshot, persistDemo, t],
   )
 
   const markRead = useCallback(

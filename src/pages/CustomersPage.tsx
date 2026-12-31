@@ -7,6 +7,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { SearchInput } from '../components/ui/SearchInput'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
+import { useLocale } from '../context/LocaleContext'
 import {
   fetchSiteContact,
   upsertSiteContact,
@@ -26,6 +27,7 @@ const fieldClass =
 export function CustomersPage() {
   const { data, getJob, refreshRemote, remote } = useApp()
   const { profile } = useAuth()
+  const { t } = useLocale()
   const canEdit = canAccessAdminConsole(profile?.app_role)
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<SiteContactRow | null>(null)
@@ -65,7 +67,7 @@ export function CustomersPage() {
     try {
       const row = await fetchSiteContact(contact.id)
       if (!row) {
-        setError('Contact not found.')
+        setError(t('customers.notFound'))
         return
       }
       setEditing(row)
@@ -77,7 +79,7 @@ export function CustomersPage() {
         is_primary: row.is_primary,
       })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load contact')
+      setError(e instanceof Error ? e.message : t('customers.loadFailed'))
     }
   }
 
@@ -92,7 +94,7 @@ export function CustomersPage() {
     setSaving(true)
     setError(null)
     try {
-      if (!form.full_name.trim()) throw new Error('Name is required.')
+      if (!form.full_name.trim()) throw new Error(t('customers.nameRequired'))
       await upsertSiteContact({
         id: editing.id,
         project_id: editing.project_id,
@@ -103,10 +105,10 @@ export function CustomersPage() {
         is_primary: form.is_primary,
       })
       if (remote) await refreshRemote()
-      setNotice(`${form.full_name.trim()} updated.`)
+      setNotice(t('customers.updated', { name: form.full_name.trim() }))
       setEditing(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed')
+      setError(err instanceof Error ? err.message : t('customers.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -115,10 +117,8 @@ export function CustomersPage() {
   return (
     <div className="space-y-6">
       <header className="animate-fade-up">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Customers</h1>
-        <p className="mt-1 max-w-2xl text-ink-muted">
-          Homeowners, clients, and other site contacts tied to jobs — not Great Britton crew.
-        </p>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{t('customers.title')}</h1>
+        <p className="mt-1 max-w-2xl text-ink-muted">{t('customers.subtitle')}</p>
       </header>
 
       {notice && (
@@ -136,18 +136,18 @@ export function CustomersPage() {
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Search by name, role, or job…"
+          placeholder={t('customers.search')}
         />
       </div>
 
       {customers.length === 0 ? (
         <EmptyState
           icon={<Building2 className="h-6 w-6" />}
-          title={query ? 'No matches' : 'No customer contacts yet'}
+          title={query ? t('customers.noneMatch') : t('customers.none')}
           description={
             query
-              ? 'Try another search term.'
-              : 'Add site contacts on a job in Operations → All Jobs.'
+              ? t('customers.noneMatchHint')
+              : t('customers.noneHint')
           }
         />
       ) : (
@@ -164,7 +164,7 @@ export function CustomersPage() {
                           {contact.name}
                         </h2>
                         <span className="text-xs font-semibold uppercase tracking-wider text-teal">
-                          {contact.role || 'Customer'}
+                          {contact.role || t('customers.fallbackRole')}
                         </span>
                       </div>
 
@@ -174,7 +174,7 @@ export function CustomersPage() {
                             {primaryJob.customer || contact.name}
                           </span>
                           {primaryJob.customer && primaryJob.customer !== contact.name
-                            ? ` · contact on file`
+                            ? t('customers.contactOnFile')
                             : null}
                         </p>
                       )}
@@ -208,7 +208,7 @@ export function CustomersPage() {
                           onClick={() => void openEdit(contact)}
                         >
                           <Pencil className="h-3.5 w-3.5" />
-                          Edit
+                          {t('common.edit')}
                         </Button>
                       )}
                       {contact.phone && (
@@ -223,7 +223,7 @@ export function CustomersPage() {
                         <a href={emailHref(contact.email)}>
                           <Button size="sm" variant="ghost" className="w-full sm:w-auto">
                             <Mail className="h-3.5 w-3.5" />
-                            Email
+                            {t('common.email')}
                           </Button>
                         </a>
                       )}
@@ -244,9 +244,9 @@ export function CustomersPage() {
           aria-labelledby="edit-customer-title"
         >
           <Card className="w-full max-w-lg space-y-4 p-5">
-            <SectionHeader title="Edit customer contact" subtitle="Updates this job’s site contact" />
+            <SectionHeader title={t('customers.editTitle')} subtitle={t('customers.editHint')} />
             <p id="edit-customer-title" className="sr-only">
-              Edit {editing.full_name}
+              {t('customers.editNamed', { name: editing.full_name })}
             </p>
             <form onSubmit={onSave} className="space-y-3">
               {error && (
@@ -255,7 +255,7 @@ export function CustomersPage() {
                 </p>
               )}
               <label className="block text-sm font-semibold">
-                Name
+                {t('customers.name')}
                 <input
                   required
                   value={form.full_name}
@@ -264,17 +264,17 @@ export function CustomersPage() {
                 />
               </label>
               <label className="block text-sm font-semibold">
-                Role
+                {t('customers.role')}
                 <input
                   value={form.contact_role}
                   onChange={(e) => setForm((f) => ({ ...f, contact_role: e.target.value }))}
-                  placeholder="Homeowner, GC, Inspector…"
+                  placeholder={t('customers.rolePlaceholder')}
                   className={fieldClass}
                 />
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm font-semibold">
-                  Phone
+                  {t('customers.phone')}
                   <input
                     value={form.phone}
                     onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
@@ -282,7 +282,7 @@ export function CustomersPage() {
                   />
                 </label>
                 <label className="text-sm font-semibold">
-                  Email
+                  {t('common.email')}
                   <input
                     type="email"
                     value={form.email}
@@ -298,14 +298,14 @@ export function CustomersPage() {
                   onChange={(e) => setForm((f) => ({ ...f, is_primary: e.target.checked }))}
                   className="h-4 w-4 accent-[var(--bf-gold-fill)]"
                 />
-                Primary contact for this job
+                {t('customers.primary')}
               </label>
               <div className="flex flex-wrap gap-2 pt-1">
                 <Button type="submit" disabled={saving}>
-                  {saving ? 'Saving…' : 'Save changes'}
+                  {saving ? t('common.saving') : t('customers.saveChanges')}
                 </Button>
                 <Button type="button" variant="outline" disabled={saving} onClick={closeEdit}>
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
               </div>
             </form>

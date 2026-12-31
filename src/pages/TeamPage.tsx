@@ -8,12 +8,14 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { SearchInput } from '../components/ui/SearchInput'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
+import { useLocale } from '../context/LocaleContext'
 import { usePresence } from '../context/PresenceContext'
 import { emailHref, phoneHref } from '../lib/utils'
 
 export function TeamPage() {
   const { data, getJob, currentUser } = useApp()
   const { isOffice } = useAuth()
+  const { t } = useLocale()
   const { isOnline } = usePresence()
   const [query, setQuery] = useState('')
 
@@ -31,21 +33,19 @@ export function TeamPage() {
   return (
     <div className="space-y-6">
       <header className="animate-fade-up">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Team Directory</h1>
-        <p className="mt-1 text-ink-muted">
-          Great Britton crew — message, call, or email. Customer contacts live under Customers.
-        </p>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{t('team.title')}</h1>
+        <p className="mt-1 text-ink-muted">{t('team.subtitle')}</p>
       </header>
 
       <div className="animate-fade-up stagger-1">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search by name or role…" />
+        <SearchInput value={query} onChange={setQuery} placeholder={t('team.search')} />
       </div>
 
       {people.length === 0 ? (
         <EmptyState
           icon={<Users className="h-6 w-6" />}
-          title="No matches"
-          description="Try another search term."
+          title={t('team.none')}
+          description={t('team.noneHint')}
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 animate-fade-up stagger-2">
@@ -76,21 +76,21 @@ export function TeamPage() {
                     <Link to={`/messages?with=${person.id}`}>
                       <Button size="sm">
                         <MessageSquare className="h-3.5 w-3.5" />
-                        Message
+                        {t('team.message')}
                       </Button>
                     </Link>
                   )}
                   <a href={phoneHref(person.phone)}>
                     <Button size="sm" variant="outline">
                       <Phone className="h-3.5 w-3.5" />
-                      Call
+                      {t('common.call')}
                     </Button>
                   </a>
                   {person.email && (
                     <a href={emailHref(person.email)}>
                       <Button size="sm" variant="ghost">
                         <Mail className="h-3.5 w-3.5" />
-                        Email
+                        {t('common.email')}
                       </Button>
                     </a>
                   )}
@@ -98,7 +98,7 @@ export function TeamPage() {
                 {projects.length > 0 && (
                   <div className="mt-4">
                     <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                      Assigned jobs
+                      {t('team.assigned')}
                     </p>
                     <ul className="mt-1.5 space-y-1">
                       {projects.slice(0, 4).map((job) => (

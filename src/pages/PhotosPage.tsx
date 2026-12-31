@@ -7,21 +7,24 @@ import { Card, SectionHeader } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Lightbox } from '../components/ui/Lightbox'
 import { useApp } from '../context/AppContext'
+import { useLocale } from '../context/LocaleContext'
 import { galleryPhotoOrder, groupsForJob, UNGROUPED_ID } from '../lib/photoGroups'
 import { cn } from '../lib/utils'
 import type { JobPhoto, PhotoCategory } from '../types'
+import type { MessageKey } from '../i18n'
 
-const categories: Array<{ id: PhotoCategory | 'all'; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'before', label: 'Before' },
-  { id: 'estimation', label: 'Estimation' },
-  { id: 'progress', label: 'Progress' },
-  { id: 'after', label: 'After' },
-  { id: 'issue', label: 'Issue' },
+const categories: Array<{ id: PhotoCategory | 'all'; labelKey: MessageKey }> = [
+  { id: 'all', labelKey: 'common.all' },
+  { id: 'before', labelKey: 'photo.before' },
+  { id: 'estimation', labelKey: 'photo.estimation' },
+  { id: 'progress', labelKey: 'photo.progress' },
+  { id: 'after', labelKey: 'photo.after' },
+  { id: 'issue', labelKey: 'photo.issue' },
 ]
 
 export function PhotosPage() {
   const { data, getJob, refreshRemote, remote } = useApp()
+  const { t } = useLocale()
   const [params, setParams] = useSearchParams()
   const jobFilter = params.get('job') ?? 'all'
   const [category, setCategory] = useState<PhotoCategory | 'all'>('all')
@@ -50,15 +53,12 @@ export function PhotosPage() {
   return (
     <div className="space-y-8">
       <header className="animate-fade-up">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Photo library</h1>
-        <p className="mt-1 text-ink-muted">
-          Master library for all job photos. Name each shot and file it in a job group so it also
-          appears on that job.
-        </p>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{t('photos.title')}</h1>
+        <p className="mt-1 text-ink-muted">{t('photos.subtitle')}</p>
       </header>
 
       <Card className="relative p-5 animate-fade-up stagger-1">
-        <SectionHeader title="Add a photo" subtitle="Name, group, job, and type at capture time" />
+        <SectionHeader title={t('photos.add')} subtitle={t('photos.addHint')} />
         <PhotoCapturePanel
           jobId={uploadJobId}
           jobName={uploadJob?.name}
@@ -81,7 +81,7 @@ export function PhotosPage() {
             }}
             className="h-10 rounded-xl border border-border bg-surface-raised px-3 text-sm font-semibold"
           >
-            <option value="all">All jobs</option>
+            <option value="all">{t('photos.allJobs')}</option>
             {data.jobs.map((j) => (
               <option key={j.id} value={j.id}>
                 {j.name}
@@ -100,7 +100,7 @@ export function PhotosPage() {
                   : 'border border-gold-line/40 bg-surface-raised text-ink-muted',
               )}
             >
-              {c.label}
+              {t(c.labelKey)}
             </button>
           ))}
         </div>
@@ -108,9 +108,9 @@ export function PhotosPage() {
         {jobFilter !== 'all' && (
           <div className="flex flex-wrap gap-2">
             {[
-              { id: 'all', label: 'All groups' },
+              { id: 'all', label: t('photos.allGroups') },
               ...jobGroups.map((group) => ({ id: group.id, label: group.name })),
-              { id: UNGROUPED_ID, label: 'Ungrouped' },
+              { id: UNGROUPED_ID, label: t('common.ungrouped') },
             ].map((group) => (
               <button
                 key={group.id}
@@ -132,8 +132,8 @@ export function PhotosPage() {
         {photos.length === 0 ? (
           <EmptyState
             icon={<ImageIcon className="h-6 w-6" />}
-            title="No photos here"
-            description="Capture or upload a photo with a job selected to add it to the library."
+            title={t('photos.none')}
+            description={t('photos.noneHint')}
           />
         ) : (
           <PhotoGallery

@@ -1,3 +1,4 @@
+import { crewStatusLabel, getLocale, localeTag, t } from '../i18n'
 import type { Contact, Job, JobStatus } from '../types'
 
 export function uid(prefix = 'id'): string {
@@ -12,23 +13,23 @@ export function todayISO(): string {
 
 export function formatDate(iso: string, opts?: Intl.DateTimeFormatOptions): string {
   const d = new Date(iso.includes('T') ? iso : `${iso}T12:00:00`)
-  return d.toLocaleDateString('en-US', opts ?? { weekday: 'long', month: 'long', day: 'numeric' })
+  return d.toLocaleDateString(localeTag(), opts ?? { weekday: 'long', month: 'long', day: 'numeric' })
 }
 
 export function formatShortDate(iso: string): string {
   const d = new Date(iso.includes('T') ? iso : `${iso}T12:00:00`)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(localeTag(), { month: 'short', day: 'numeric' })
 }
 
 export function formatTime(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number)
   const d = new Date()
   d.setHours(h, m, 0, 0)
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  return d.toLocaleTimeString(localeTag(), { hour: 'numeric', minute: '2-digit' })
 }
 
 export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-US', {
+  return new Date(iso).toLocaleString(localeTag(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -40,12 +41,12 @@ export function formatDateTime(iso: string): string {
 export function formatRelative(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'Just now'
-  if (mins < 60) return `${mins}m ago`
+  if (mins < 1) return t('relative.justNow')
+  if (mins < 60) return t('relative.minutes', { count: mins })
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
+  if (hours < 24) return t('relative.hours', { count: hours })
   const days = Math.floor(hours / 24)
-  if (days < 7) return `${days}d ago`
+  if (days < 7) return t('relative.days', { count: days })
   return formatShortDate(iso)
 }
 
@@ -122,6 +123,11 @@ export function statusLabel(status: JobStatus): string {
   }
 }
 
+/** Crew-facing status labels follow the signed-in language. Office screens keep English. */
+export function localizedStatusLabel(status: JobStatus): string {
+  return getLocale() === 'es' ? crewStatusLabel(status) : statusLabel(status)
+}
+
 export function statusTone(status: JobStatus): string {
   switch (status) {
     case 'prospect':
@@ -161,16 +167,16 @@ export function messagePreview(message: { body: string; attachments?: Array<{ fi
   const text = message.body.trim()
   if (text) return text
   const first = message.attachments?.[0]?.fileName
-  if (!first) return 'Document'
+  if (!first) return t('common.document')
   const extra = (message.attachments?.length ?? 0) - 1
   return extra > 0 ? `${first} +${extra}` : first
 }
 
 export function greetingForHour(date = new Date()): string {
   const h = date.getHours()
-  if (h < 12) return 'Good morning'
-  if (h < 17) return 'Good afternoon'
-  return 'Good evening'
+  if (h < 12) return t('greeting.morning')
+  if (h < 17) return t('greeting.afternoon')
+  return t('greeting.evening')
 }
 
 export function contactById(contacts: Contact[], id: string): Contact | undefined {

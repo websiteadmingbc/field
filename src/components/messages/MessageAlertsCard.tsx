@@ -3,6 +3,7 @@ import { Bell } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { useAuth } from '../../context/AuthContext'
+import { useLocale } from '../../context/LocaleContext'
 import {
   disableMessagePush,
   enableMessagePush,
@@ -13,6 +14,7 @@ import {
 
 export function MessageAlertsCard({ onOpenSettings }: { onOpenSettings: () => void }) {
   const { configured, session } = useAuth()
+  const { t } = useLocale()
   const [support, setSupport] = useState<PushSupport | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -45,7 +47,7 @@ export function MessageAlertsCard({ onOpenSettings }: { onOpenSettings: () => vo
       await enableMessagePush()
       await refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not enable message alerts')
+      setError(err instanceof Error ? err.message : t('alerts.enableFailed'))
       await refresh()
     } finally {
       setBusy(false)
@@ -59,7 +61,7 @@ export function MessageAlertsCard({ onOpenSettings }: { onOpenSettings: () => vo
       await disableMessagePush()
       await refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not turn off message alerts')
+      setError(err instanceof Error ? err.message : t('alerts.disableFailed'))
     } finally {
       setBusy(false)
     }
@@ -67,11 +69,11 @@ export function MessageAlertsCard({ onOpenSettings }: { onOpenSettings: () => vo
 
   const helper =
     support === 'needs-home-screen'
-      ? 'On iPhone, add Britton Field to the Home Screen, open that icon, then turn alerts on.'
+      ? t('alerts.homeScreen')
       : support === 'denied'
         ? isIosDevice()
-          ? 'Notifications are blocked. Open Settings → Notifications → Britton Field and allow alerts.'
-          : 'Notifications are blocked in this browser. Allow them for Britton Field, then reload.'
+          ? t('alerts.deniedIos')
+          : t('alerts.deniedBrowser')
         : null
 
   return (
@@ -79,11 +81,11 @@ export function MessageAlertsCard({ onOpenSettings }: { onOpenSettings: () => vo
       <div className="flex flex-wrap items-center justify-end gap-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Bell className="h-4 w-4 shrink-0 text-teal" />
-          Message alerts
+          {t('alerts.title')}
         </p>
         {support === 'ready' && (
           <Button type="button" size="sm" className="shrink-0" disabled={busy} onClick={() => void enable()}>
-            Enable alerts
+            {t('alerts.enable')}
           </Button>
         )}
         {support === 'subscribed' && (
@@ -95,11 +97,11 @@ export function MessageAlertsCard({ onOpenSettings }: { onOpenSettings: () => vo
             disabled={busy}
             onClick={() => void disable()}
           >
-            Turn off
+            {t('alerts.turnOff')}
           </Button>
         )}
         <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={onOpenSettings}>
-          Hours
+          {t('alerts.hours')}
         </Button>
       </div>
       {helper && <p className="mt-1.5 text-right text-sm text-ink-muted">{helper}</p>}

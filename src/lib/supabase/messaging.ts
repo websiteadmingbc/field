@@ -7,6 +7,7 @@ import type {
   MessageAttachment,
   MessagingSnapshot,
 } from '../../types'
+import { t } from '../../i18n'
 import { notifyMessagePush } from '../push'
 import { getSupabase } from './client'
 
@@ -19,7 +20,7 @@ const ATTACHMENT_BUCKET = 'message-attachments'
 
 function requireSupabase() {
   const supabase = getSupabase()
-  if (!supabase) throw new Error('Supabase not configured')
+  if (!supabase) throw new Error(t('messages.notConfigured'))
   return supabase
 }
 
@@ -57,11 +58,11 @@ export function rowToAttachment(row: {
 
 export function validateMessageFiles(files: File[]): void {
   if (files.length > MAX_MESSAGE_ATTACHMENTS) {
-    throw new Error(`You can attach up to ${MAX_MESSAGE_ATTACHMENTS} documents.`)
+    throw new Error(t('messages.maxFiles', { count: MAX_MESSAGE_ATTACHMENTS }))
   }
   for (const file of files) {
     if (file.size > MAX_MESSAGE_ATTACHMENT_BYTES) {
-      throw new Error(`${file.name} is larger than 25 MB.`)
+      throw new Error(t('messages.fileTooBig', { name: file.name }))
     }
   }
 }
@@ -128,7 +129,7 @@ export async function loadRemoteMessaging(userId: string): Promise<MessagingSnap
     conversationsError || membersError || messagesError || readsError || archivesError || attachmentsError
   if (firstError) {
     if (missingMessagingSchema(firstError.message)) {
-      throw new Error('Messaging is not available on this workspace yet.')
+      throw new Error(t('messages.unavailable'))
     }
     throw firstError
   }
@@ -186,7 +187,7 @@ export async function getOrCreateDirectConversation(otherUserId: string): Promis
     p_other: otherUserId,
   })
   if (error) throw error
-  if (!data) throw new Error('Could not open that conversation')
+  if (!data) throw new Error(t('messages.openFailed'))
   return data as string
 }
 
@@ -196,7 +197,7 @@ export async function getOrCreateJobConversation(projectId: string): Promise<str
     p_project_id: projectId,
   })
   if (error) throw error
-  if (!data) throw new Error('Could not open this job chat')
+  if (!data) throw new Error(t('messages.jobChatOpenFailed'))
   return data as string
 }
 
@@ -204,7 +205,7 @@ export async function getOrCreateGroupConversation(): Promise<string> {
   const supabase = requireSupabase()
   const { data, error } = await supabase.rpc('get_or_create_group_conversation')
   if (error) throw error
-  if (!data) throw new Error('Could not open the crew chat')
+  if (!data) throw new Error(t('messages.crewChatFailed'))
   return data as string
 }
 
@@ -218,7 +219,7 @@ export async function createRemoteGroupConversation(
     p_member_ids: memberIds,
   })
   if (error) throw error
-  if (!data) throw new Error('Could not create that group chat')
+  if (!data) throw new Error(t('messages.groupCreateFailed'))
   return data as string
 }
 
@@ -232,7 +233,7 @@ export async function renameRemoteGroupConversation(
     p_title: title,
   })
   if (error) throw error
-  if (!data) throw new Error('Could not rename that group chat')
+  if (!data) throw new Error(t('messages.renameFailed'))
   return data
 }
 
@@ -300,7 +301,7 @@ export async function getMessageAttachmentUrl(storagePath: string): Promise<stri
   const supabase = requireSupabase()
   const { data, error } = await supabase.storage.from(ATTACHMENT_BUCKET).createSignedUrl(storagePath, 60 * 5)
   if (error) throw error
-  if (!data?.signedUrl) throw new Error('Could not open that document')
+  if (!data?.signedUrl) throw new Error(t('messages.openDocFailed'))
   return data.signedUrl
 }
 

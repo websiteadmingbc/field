@@ -1,10 +1,11 @@
 import { Search } from 'lucide-react'
+import { t } from '../../i18n'
 import { cn } from '../../lib/utils'
 
 export function SearchInput({
   value,
   onChange,
-  placeholder = 'Search…',
+  placeholder = t('common.search'),
   className,
 }: {
   value: string
