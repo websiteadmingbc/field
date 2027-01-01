@@ -347,7 +347,7 @@ const SECTIONS: HelpSection[] = [
       'Create a job and fill details (name, schedule, address, status, etc.). The job number is assigned automatically.',
       'Save. Details are visible to assigned crew in the field app. If the status is NEW Prospect, the job is added to CRM automatically.',
       'Continue with Crew assignments, Site contacts, Schedule, and Photos tabs on that job.',
-      'On Schedule, pull milestones from the scope of work, set dates, and track status on the timeline or calendar. Overdue is marked when an unfinished item’s end date has passed.',
+      'On Schedule, enter a finish date and estimate a baseline from the scope of work. Then drag or stretch each phase on the roadmap. Phases can overlap. Overdue is marked when an unfinished item’s end date has passed.',
     ],
     tips: [
       'Job numbers are sequenced as GBC-YYNNN, such as GBC-26001. They cannot be edited.',

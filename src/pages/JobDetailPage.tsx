@@ -405,6 +405,8 @@ export function JobDetailPage() {
       <section>
         <JobSchedulePanel
           jobId={job.id}
+          jobName={job.name}
+          jobType={job.type}
           scopeOfWork={job.scopeOfWork}
           scheduledDate={job.scheduledDate}
           canEdit={showCrm}

@@ -4,6 +4,11 @@ import type {
   MilestoneSource,
   MilestoneStatus,
 } from '../../types/schedule'
+import {
+  estimateScheduleLocally,
+  normalizePhasePlans,
+  type SchedulePhasePlan,
+} from '../scheduleEstimate'
 import { uid } from '../utils'
 import { getSupabase, isSupabaseConfigured } from './client'
 
@@ -13,6 +18,7 @@ type MilestoneRow = {
   id: string
   project_id: string
   title: string
+  category?: string | null
   notes: string
   start_date: string
   end_date: string
@@ -29,7 +35,7 @@ function isStatus(value: string): value is MilestoneStatus {
 }
 
 function isSource(value: string): value is MilestoneSource {
-  return value === 'manual' || value === 'scope'
+  return value === 'manual' || value === 'scope' || value === 'ai'
 }
 
 function mapRow(row: MilestoneRow): JobMilestone {
@@ -37,6 +43,7 @@ function mapRow(row: MilestoneRow): JobMilestone {
     id: row.id,
     projectId: row.project_id,
     title: row.title,
+    category: row.category?.trim() || row.title,
     notes: row.notes ?? '',
     startDate: row.start_date,
     endDate: row.end_date,
@@ -74,7 +81,11 @@ function sortMilestones(rows: JobMilestone[]): JobMilestone[] {
 
 export async function listJobMilestones(projectId: string): Promise<JobMilestone[]> {
   if (!isSupabaseConfigured()) {
-    return sortMilestones(loadDemo().filter((row) => row.projectId === projectId))
+    return sortMilestones(
+      loadDemo()
+        .filter((row) => row.projectId === projectId)
+        .map((row) => ({ ...row, category: row.category?.trim() || row.title })),
+    )
   }
   const supabase = getSupabase()
   if (!supabase) throw new Error('Supabase not configured')
@@ -103,6 +114,7 @@ export async function createJobMilestone(
       id: uid('ms'),
       projectId,
       title,
+      category: input.category?.trim() || title,
       notes: input.notes?.trim() ?? '',
       startDate: input.startDate,
       endDate: input.endDate,
@@ -124,6 +136,7 @@ export async function createJobMilestone(
     .insert({
       project_id: projectId,
       title,
+      category: input.category?.trim() || title,
       notes: input.notes?.trim() ?? '',
       start_date: input.startDate,
       end_date: input.endDate,
@@ -155,6 +168,7 @@ export async function updateJobMilestone(
     const next: JobMilestone = {
       ...current,
       title: patch.title?.trim() ?? current.title,
+      category: patch.category !== undefined ? patch.category.trim() || current.title : current.category,
       notes: patch.notes !== undefined ? patch.notes.trim() : current.notes,
       startDate: patch.startDate ?? current.startDate,
       endDate: patch.endDate ?? current.endDate,
@@ -173,6 +187,7 @@ export async function updateJobMilestone(
   if (!supabase) throw new Error('Supabase not configured')
   const update: Record<string, unknown> = {}
   if (patch.title !== undefined) update.title = patch.title.trim()
+  if (patch.category !== undefined) update.category = patch.category.trim()
   if (patch.notes !== undefined) update.notes = patch.notes.trim()
   if (patch.startDate !== undefined) update.start_date = patch.startDate
   if (patch.endDate !== undefined) update.end_date = patch.endDate
@@ -198,4 +213,105 @@ export async function deleteJobMilestone(id: string): Promise<void> {
   if (!supabase) throw new Error('Supabase not configured')
   const { error } = await supabase.from('job_schedule_milestones').delete().eq('id', id)
   if (error) throw error
+}
+
+export async function deleteJobMilestones(projectId: string): Promise<void> {
+  if (!isSupabaseConfigured()) {
+    saveDemo(loadDemo().filter((row) => row.projectId !== projectId))
+    return
+  }
+  const supabase = getSupabase()
+  if (!supabase) throw new Error('Supabase not configured')
+  const { error } = await supabase.from('job_schedule_milestones').delete().eq('project_id', projectId)
+  if (error) throw error
+}
+
+export async function getProjectScheduleWindow(
+  projectId: string,
+): Promise<{ startDate: string | null; endDate: string | null }> {
+  if (!isSupabaseConfigured()) {
+    try {
+      const raw = localStorage.getItem(`britton-field-schedule-window:${projectId}`)
+      if (!raw) return { startDate: null, endDate: null }
+      const parsed = JSON.parse(raw) as { startDate?: string; endDate?: string }
+      return { startDate: parsed.startDate ?? null, endDate: parsed.endDate ?? null }
+    } catch {
+      return { startDate: null, endDate: null }
+    }
+  }
+  const supabase = getSupabase()
+  if (!supabase) throw new Error('Supabase not configured')
+  const { data, error } = await supabase
+    .from('projects')
+    .select('schedule_start_date, schedule_end_date')
+    .eq('id', projectId)
+    .maybeSingle()
+  if (error) throw error
+  return {
+    startDate: data?.schedule_start_date ?? null,
+    endDate: data?.schedule_end_date ?? null,
+  }
+}
+
+export async function setProjectScheduleWindow(
+  projectId: string,
+  startDate: string,
+  endDate: string,
+): Promise<void> {
+  if (endDate < startDate) throw new Error('Finish date must be on or after the start date.')
+  if (!isSupabaseConfigured()) {
+    localStorage.setItem(
+      `britton-field-schedule-window:${projectId}`,
+      JSON.stringify({ startDate, endDate }),
+    )
+    return
+  }
+  const supabase = getSupabase()
+  if (!supabase) throw new Error('Supabase not configured')
+  const { error } = await supabase
+    .from('projects')
+    .update({ schedule_start_date: startDate, schedule_end_date: endDate })
+    .eq('id', projectId)
+  if (error) throw error
+}
+
+export async function estimateJobSchedule(input: {
+  scope: string
+  startDate: string
+  endDate: string
+  jobName?: string
+  jobType?: string
+}): Promise<{ phases: SchedulePhasePlan[]; source: 'ai' | 'local'; note: string | null }> {
+  const local = () => ({
+    phases: estimateScheduleLocally(input),
+    source: 'local' as const,
+    note: 'Used a local baseline because the AI estimate was unavailable.',
+  })
+
+  if (!isSupabaseConfigured()) return local()
+
+  const supabase = getSupabase()
+  if (!supabase) return local()
+
+  try {
+    const { data, error } = await supabase.functions.invoke('estimate-job-schedule', {
+      body: {
+        scope: input.scope,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        jobName: input.jobName ?? '',
+        jobType: input.jobType ?? '',
+      },
+    })
+    if (error || data?.error) return local()
+    const phases = normalizePhasePlans(
+      Array.isArray(data?.phases) ? data.phases : [],
+      input.startDate,
+      input.endDate,
+    )
+    if (phases.length === 0) return local()
+    return { phases, source: 'ai', note: null }
+  } catch {
+    return local()
+  }
 }

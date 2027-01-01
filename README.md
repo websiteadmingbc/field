@@ -64,9 +64,15 @@ Store the same webhook secret in Vault as `message_push_webhook` so a saved mess
 
 ### Job schedule (Operations)
 
-**Operations → All Jobs → [job] → Schedule** maps project milestones from the scope of work. Use Timeline or Calendar, and mark items not started, in progress, completed, on hold, or overdue.
+**Operations → All Jobs → [job] → Schedule** builds a roadmap from the scope of work. Enter a finish date, estimate a baseline, then drag or stretch each phase. Phases can overlap. Use Roadmap or Calendar, and mark items not started, in progress, completed, on hold, or overdue.
 
-Apply migration `supabase/migrations/20270101120000_job_schedule_milestones.sql` before using the live schedule.
+Apply migrations `supabase/migrations/20270101120000_job_schedule_milestones.sql` and `supabase/migrations/20270101140000_schedule_window_and_categories.sql` before using the live schedule.
+
+```bash
+npx supabase functions deploy estimate-job-schedule --remote=znkucrtehtyoatxfnozw --yes
+```
+
+The estimate function uses the same `OPENAI_API_KEY` as Ask Field. If it is unavailable, the app still builds a local baseline.
 
 ### Ask Field (Operations)
 

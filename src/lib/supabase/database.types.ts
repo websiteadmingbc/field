@@ -57,6 +57,8 @@ export interface Database {
           job_type: string
           status: JobStatus
           scheduled_date: string | null
+          schedule_start_date: string | null
+          schedule_end_date: string | null
           start_time: string
           address: string
           city: string
@@ -87,6 +89,8 @@ export interface Database {
           job_type?: string
           status?: JobStatus
           scheduled_date?: string | null
+          schedule_start_date?: string | null
+          schedule_end_date?: string | null
           start_time?: string
           address?: string
           city?: string
@@ -934,6 +938,7 @@ export interface Database {
           id: string
           project_id: string
           title: string
+          category: string
           notes: string
           start_date: string
           end_date: string
@@ -948,6 +953,7 @@ export interface Database {
           id?: string
           project_id: string
           title: string
+          category?: string
           notes?: string
           start_date: string
           end_date: string

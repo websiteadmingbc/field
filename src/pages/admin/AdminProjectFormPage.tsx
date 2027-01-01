@@ -1166,6 +1166,8 @@ export function AdminProjectFormPage() {
       {!isNew && tab === 'schedule' && projectId && (
         <JobSchedulePanel
           jobId={projectId}
+          jobName={form.name}
+          jobType={form.job_type}
           scopeOfWork={form.scope_of_work}
           scheduledDate={form.scheduled_date ?? ''}
           canEdit

@@ -1,11 +1,12 @@
 export type MilestoneStatus = 'not_started' | 'in_progress' | 'completed' | 'on_hold'
-export type MilestoneSource = 'manual' | 'scope'
+export type MilestoneSource = 'manual' | 'scope' | 'ai'
 export type MilestoneDisplayStatus = MilestoneStatus | 'overdue'
 
 export type JobMilestone = {
   id: string
   projectId: string
   title: string
+  category: string
   notes: string
   startDate: string
   endDate: string
@@ -19,6 +20,7 @@ export type JobMilestone = {
 
 export type JobMilestoneInput = {
   title: string
+  category?: string
   notes?: string
   startDate: string
   endDate: string
