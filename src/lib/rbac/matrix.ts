@@ -81,7 +81,7 @@ export const ROLE_LABELS: Record<AppRole, string> = {
 }
 
 export const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
-  admin: 'Full system control. Company settings, users, billing, and all modules.',
+  admin: 'Full system control. Company settings, users, jobs, and all modules.',
   general_manager: 'Runs the business day-to-day. Full ops except owner-only settings.',
   operations_manager: 'Field + office coordination. Same Operations user admin as Owner/Admin and GM (invite, roles, personnel).',
   estimator: 'Estimates, bids, and related project setup.',

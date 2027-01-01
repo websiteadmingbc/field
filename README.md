@@ -62,11 +62,11 @@ npx supabase functions deploy message-push --remote=znkucrtehtyoatxfnozw --no-ve
 
 Store the same webhook secret in Vault as `message_push_webhook` so a saved message can call the function.
 
-### Estimates & invoices (Operations)
+### Job schedule (Operations)
 
-**Operations → Billing** (and **All Jobs → [job] → Billing**) supports Joist-style estimates and invoices: line items, tax, status, convert estimate → invoice, manual payment log, and **Export PDF**. Email send is deferred.
+**Operations → All Jobs → [job] → Schedule** maps project milestones from the scope of work. Use Timeline or Calendar, and mark items not started, in progress, completed, on hold, or overdue.
 
-Apply migration `supabase/migrations/20261119000000_estimates_invoices.sql` in the Supabase SQL editor (or your usual migrate flow) before using billing against live data.
+Apply migration `supabase/migrations/20270101120000_job_schedule_milestones.sql` before using the live schedule.
 
 ### Ask Field (Operations)
 

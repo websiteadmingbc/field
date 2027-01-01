@@ -929,6 +929,35 @@ export interface Database {
         }
         Update: Partial<Database['public']['Tables']['crm_leads']['Insert']>
       }
+      job_schedule_milestones: {
+        Row: {
+          id: string
+          project_id: string
+          title: string
+          notes: string
+          start_date: string
+          end_date: string
+          status: string
+          sort_order: number
+          source: string
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          project_id: string
+          title: string
+          notes?: string
+          start_date: string
+          end_date: string
+          status?: string
+          sort_order?: number
+          source?: string
+          created_by?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['job_schedule_milestones']['Insert']>
+      }
       crm_activities: {
         Row: {
           id: string

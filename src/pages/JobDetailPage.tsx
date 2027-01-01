@@ -16,6 +16,7 @@ import {
 import { CustomerCommunicationViewModal } from '../components/CustomerCommunicationViewModal'
 import { JobDocumentsPanel } from '../components/documents/JobDocumentsPanel'
 import { JobChatPanel } from '../components/messages/JobChatPanel'
+import { JobSchedulePanel } from '../components/schedule/JobSchedulePanel'
 import { LocationDetailsModal } from '../components/LocationDetailsModal'
 import { PhotoCapturePanel } from '../components/PhotoCapturePanel'
 import { PhotoGallery } from '../components/PhotoGallery'
@@ -399,6 +400,15 @@ export function JobDetailPage() {
           <InfoCard title={t('job.safety')} body={job.safetyConsiderations} />
           <InfoCard title={t('job.siteNotes')} body={job.siteNotes} />
         </div>
+      </section>
+
+      <section>
+        <JobSchedulePanel
+          jobId={job.id}
+          scopeOfWork={job.scopeOfWork}
+          scheduledDate={job.scheduledDate}
+          canEdit={showCrm}
+        />
       </section>
 
       {/* Checklist */}
