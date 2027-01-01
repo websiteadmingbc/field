@@ -389,6 +389,11 @@ export const es: Record<MessageKey, string> = {
   'messages.jobCrewHint':
     'Abre el chat de ese trabajo. Quienes pueden abrir el trabajo pueden leer y responder.',
   'messages.jobChat': 'Chat del trabajo',
+  'messages.teamChat': 'Chat del equipo',
+  'messages.internalOnly': 'Solo interno',
+  'messages.internalOnlyHint': 'Tu equipo puede leer esto. Los clientes no ven el chat del equipo.',
+  'messages.teamPlaceholder': 'Mensaje a tu equipo (solo interno)…',
+  'messages.sendToTeam': 'Enviar al equipo',
   'messages.search': 'Buscar mensajes…',
   'messages.inbox': 'Bandeja',
   'messages.archived': 'Archivados',

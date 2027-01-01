@@ -217,7 +217,7 @@ const SECTIONS: HelpSection[] = [
     ],
     tips: [
       'The line under each conversation says who can see it.',
-      'Job chat is for the people on that job, not customer texts or emails.',
+      'Job chat is for the people on that job, not customer texts or emails. On a job in Operations, Team Chat is internal and Customer is the customer thread.',
       'Office roles can see who currently has the app open. Crew do not see online status.',
       'iPhone message alerts work from the Home Screen app. A Safari tab cannot receive them.',
       'Documents in a chat are visible to everyone who can open that conversation.',
@@ -238,7 +238,7 @@ const SECTIONS: HelpSection[] = [
       'Customers lists homeowners, clients, GCs, and other site contacts tied to jobs — not internal staff.',
     ],
     tips: [
-      'To add or change a customer contact, edit Site contacts on the job in Operations → All Jobs (when you have access).',
+      'To add or change a customer contact, edit Contacts on the job in Operations → All Jobs (when you have access).',
       'Adding staff / crew members is done under Operations → Personnel — see “Add crew or staff” below.',
     ],
     related: [
@@ -346,8 +346,9 @@ const SECTIONS: HelpSection[] = [
       'Open Operations → All Jobs.',
       'Create a job and fill details (name, schedule, address, status, etc.). The job number is assigned automatically.',
       'Save. Details are visible to assigned crew in the field app. If the status is NEW Prospect, the job is added to CRM automatically.',
-      'Continue with Crew assignments, Site contacts, Schedule, and Photos tabs on that job.',
+      'Continue with Schedule, Crew, Team Chat, Customer, Documents, Photos, Contacts, and Details tabs on that job.',
       'On Schedule, enter a finish date and estimate a baseline from the scope of work. Then drag or stretch each phase on the roadmap. Phases can overlap. Overdue is marked when an unfinished item’s end date has passed.',
+      'Team Chat is internal only. Use Message your team (internal only) and Send to Team. Customer is the customer thread: look for the Visible to customer banner, then use Message the customer and Send to Customer. Unread counts on those tabs show waiting replies.',
     ],
     tips: [
       'Job numbers are sequenced as GBC-YYNNN, such as GBC-26001. They cannot be edited.',
@@ -395,7 +396,7 @@ const SECTIONS: HelpSection[] = [
     adminOnly: true,
     steps: [
       'Open the job in Operations → All Jobs.',
-      'Open the Crew assignments tab.',
+      'Open the Crew tab.',
       'Check the people who should have access.',
       'Set each person’s assignment role on that job if needed.',
       'Save assignments.',
@@ -413,7 +414,7 @@ const SECTIONS: HelpSection[] = [
     icon: Building2,
     adminOnly: true,
     steps: [
-      'Open the job → Site contacts tab.',
+      'Open the job → Contacts tab.',
       'Add contact name, role, phone, email, and notes as needed.',
       'Save. Contacts appear on the job for the crew and in the Customers directory.',
     ],

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Archive, ArchiveRestore, MessageSquare } from 'lucide-react'
+import { Archive, ArchiveRestore, Lock, MessageSquare } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, SectionHeader } from '../ui/Card'
 import { useLocale } from '../../context/LocaleContext'
@@ -49,9 +49,21 @@ export function JobChatPanel({ jobId, jobName }: { jobId: string; jobName: strin
 
   return (
     <section className="space-y-4">
+      <div
+        role="status"
+        className="flex items-start gap-3 rounded-xl border border-border bg-surface px-4 py-3"
+      >
+        <Lock className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-wide text-ink">
+            {t('messages.internalOnly')}
+          </p>
+          <p className="mt-0.5 text-sm text-ink-muted">{t('messages.internalOnlyHint')}</p>
+        </div>
+      </div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <SectionHeader
-          title={t('messages.jobChat')}
+          title={t('messages.teamChat')}
           subtitle={t('messages.jobChatHint', { job: jobName })}
         />
         {conversation && (
@@ -87,6 +99,9 @@ export function JobChatPanel({ jobId, jobName }: { jobId: string; jobName: strin
             conversationId={conversationId}
             compact
             emptyLabel={t('messages.jobChatEmpty')}
+            placeholder={t('messages.teamPlaceholder')}
+            sendLabel={t('messages.sendToTeam')}
+            sendAria={t('messages.sendToTeam')}
           />
         )}
       </Card>

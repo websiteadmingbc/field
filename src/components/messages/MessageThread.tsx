@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { FileText, Paperclip, Send, Smile, X } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { useApp } from '../../context/AppContext'
@@ -14,10 +14,18 @@ export function MessageThread({
   conversationId,
   emptyLabel,
   compact = false,
+  placeholder,
+  sendLabel,
+  sendAria,
+  banner,
 }: {
   conversationId: string | null
   emptyLabel?: string
   compact?: boolean
+  placeholder?: string
+  sendLabel?: string
+  sendAria?: string
+  banner?: ReactNode
 }) {
   const { currentUser, getContact } = useApp()
   const { t } = useLocale()
@@ -136,6 +144,7 @@ export function MessageThread({
 
   return (
     <div className={cn('flex min-h-0 flex-col', compact ? 'h-[28rem]' : 'h-full min-h-0 flex-1')}>
+      {banner}
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {messages.length === 0 ? (
           <p className="py-8 text-center text-sm text-ink-muted">{emptyLabel ?? t('messages.empty')}</p>
@@ -278,7 +287,7 @@ export function MessageThread({
             }}
             rows={1}
             maxLength={4000}
-            placeholder={t('messages.write')}
+            placeholder={placeholder ?? t('messages.write')}
             className="min-h-11 min-w-0 flex-1 resize-none rounded-md border border-border bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-gold-line focus:ring-2 focus:ring-teal-soft"
           />
           <Button
@@ -286,10 +295,10 @@ export function MessageThread({
             size="md"
             className="h-11 shrink-0 px-4"
             disabled={(!draft.trim() && files.length === 0) || sending}
-            aria-label={t('messages.sendAria')}
+            aria-label={sendAria ?? sendLabel ?? t('messages.sendAria')}
           >
             <Send className="h-4 w-4" />
-            {t('messages.send')}
+            {sendLabel ?? t('messages.send')}
           </Button>
         </div>
       </form>

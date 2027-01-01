@@ -64,6 +64,8 @@ Store the same webhook secret in Vault as `message_push_webhook` so a saved mess
 
 ### Job schedule (Operations)
 
+**Operations → All Jobs → [job]** opens Schedule first. Tabs run Schedule, Crew, Team Chat, Customer, Documents, Photos, Contacts, then Details. Team Chat is internal. Customer is the customer thread, with a Visible to customer banner and a Send to Customer button. Unread counts sit on Team Chat and Customer.
+
 **Operations → All Jobs → [job] → Schedule** builds a roadmap from the scope of work. Enter a finish date, estimate a baseline, then drag or stretch each phase. Phases can overlap. Use Roadmap or Calendar, and mark items not started, in progress, completed, on hold, or overdue.
 
 Apply migrations `supabase/migrations/20270101120000_job_schedule_milestones.sql` and `supabase/migrations/20270101140000_schedule_window_and_categories.sql` before using the live schedule.
